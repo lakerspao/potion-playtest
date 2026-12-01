@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>小小药水店，治好全镇人</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --cream:#FBF3E4;--cream-2:#F3E7CF;--paper:#FFF9EC;
+  --wood:#A9714B;--wood-d:#7E5233;--wood-l:#C08A5A;--wood-xl:#E0B184;
+  --sage:#A8BFA5;--sage-d:#6E9C6A;--sage-l:#DCE7D5;
+  --terra:#C67B4C;--terra-d:#8A5A3B;--terra-l:#E19A68;
+  --amber:#E8B84B;--amber-l:#FBEFC8;
+  --ink:#3F2A1A;--ink-2:#6B4F3A;--ink-3:#9A7B62;
+  --line:#E6D6B8;--line-2:#CDB592;
+  --green:#4F9D69;--green-d:#3B7D52;--green-l:#E6F2E3;
+  --red:#D4537E;--red-d:#A3273B;--blue:#5B7FC4;--plum:#8E5A7A;
+  --font:"Noto Sans SC","Source Han Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#2A1C13}
+body{font-family:var(--font);color:var(--ink);-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.hidden{display:none!important}
+#stage{position:absolute;left:0;top:0;width:540px;height:960px;overflow:hidden;transform-origin:0 0;display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#F8EDD8 0%,var(--cream) 45%,#F2E4CB 100%);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* ---------- HUD ---------- */
+#hud{height:56px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;color:#FFF4E0;position:relative;
+  background:linear-gradient(180deg,var(--wood-l),var(--wood) 55%,var(--wood-d));border-bottom:3px solid var(--wood-d)}
+#hud .title{font-weight:800;font-size:18px;letter-spacing:1px;text-shadow:0 1px 0 rgba(0,0,0,.3);white-space:nowrap}
+#hud .leaf{display:inline-block;width:12px;height:12px;border-radius:0 12px 0 12px;background:var(--sage);margin-right:6px;vertical-align:-1px}
+.hud-stats{display:flex;gap:6px;margin-left:auto}
+.hud-pill{display:inline-flex;align-items:center;gap:5px;background:rgba(255,248,230,.18);border:1px solid rgba(255,240,210,.4);border-radius:999px;padding:3px 9px;font-size:14px;font-weight:700;white-space:nowrap}
+.hud-pill.soft{font-size:12px;font-weight:600;opacity:.95}
+.ico{display:inline-block;vertical-align:middle}
+.ico.coin{width:14px;height:14px;border-radius:50%;background:var(--amber);border:2px solid #B9862A;box-shadow:inset 0 0 0 2px #F7DE9A}
+.ico.star{color:#FFD86B;font-size:15px;line-height:1}
+.btn-wood{background:var(--terra);color:#fff;border:2px solid var(--terra-d);border-radius:10px;padding:5px 12px;font-weight:800;font-size:14px;box-shadow:0 2px 0 var(--terra-d);white-space:nowrap}
+.btn-wood:active{transform:translateY(2px);box-shadow:none}
+/* ---------- 客人面板 ---------- */
+#guestPanel{height:292px;flex:none;display:flex;gap:10px;padding:10px 12px 8px;position:relative}
+#portrait{width:170px;height:272px;flex:none;border-radius:14px;border:3px solid var(--wood-l);overflow:hidden;position:relative;
+  background:linear-gradient(180deg,#F3E6CC 0%,#E6D3AE 100%);box-shadow:inset 0 -8px 0 rgba(0,0,0,.06),0 2px 0 var(--line-2)}
+#portrait svg{display:block;width:100%;height:100%}
+.guest-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.guest-head{display:flex;align-items:center;gap:8px;min-height:28px}
+#guestName{font-size:20px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tier{font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;color:#fff;white-space:nowrap}
+.tier.daily{background:var(--sage-d)}.tier.hard{background:var(--terra)}.tier.return{background:var(--plum)}
+.bubble{position:relative;background:var(--paper);border:2px solid var(--line-2);border-radius:12px;padding:8px 10px;font-size:14px;line-height:1.5;color:var(--ink-2);flex:1;display:flex;align-items:center;overflow:hidden}
+.bubble::before{content:"";position:absolute;left:-10px;top:22px;width:14px;height:14px;background:var(--paper);border-left:2px solid var(--line-2);border-bottom:2px solid var(--line-2);transform:rotate(45deg)}
+#guestSymptom{font-size:13px;line-height:1.4;color:var(--ink);background:var(--amber-l);border-left:4px solid var(--amber);border-radius:8px;padding:6px 8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-height:26px}
+.chip{font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;border:2px dashed var(--line-2);color:var(--ink-3);background:#fff;white-space:nowrap}
+.chip .n{font-weight:600;opacity:.8;margin-left:2px}
+.chip.covered{border-style:solid;border-color:var(--green-d);background:var(--green);color:#fff}
+.chip.covered::after{content:" ✓"}
+.chips .lbl{font-size:12px;color:var(--ink-3);font-weight:700}
+/* ---------- 药锅面板 ---------- */
+#potPanel{height:272px;flex:none;margin:0 12px;border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;position:relative;
+  background:linear-gradient(180deg,#EBF1E4,#DCE6D2);border:3px solid var(--sage-d)}
+.pot-top{display:flex;gap:8px;height:138px}
+#potWrap{width:176px;height:138px;flex:none;position:relative}
+#potWrap svg{display:block;width:100%;height:100%}
+.pot-right{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.pot-title{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:14px;color:var(--ink-2)}
+.pot-title small{font-weight:700;font-size:12px;color:var(--ink-3)}
+.slots{display:flex;gap:8px;justify-content:center}
+.slot{width:60px;height:62px;border-radius:10px;background:rgba(255,255,255,.65);border:2px dashed var(--sage-d);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--ink-3);position:relative;gap:2px}
+.slot .dot{width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--line-2)}
+.slot .num{position:absolute;top:2px;left:5px;font-size:10px;font-weight:700;color:var(--ink-3)}
+.slot.filled{border-style:solid;border-color:var(--wood);background:#fff;color:var(--ink);font-weight:800}
+#potStatus{flex:1;font-size:13px;font-weight:800;min-height:30px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:8px;padding:4px 6px;background:rgba(255,255,255,.55);color:var(--ink-2);line-height:1.3}
+#potStatus.ok{background:var(--green-l);color:var(--green-d)}
+#potStatus.conflict{background:#F8DCE0;color:var(--red-d)}
+#potStatus.harmonized{background:var(--green-l);color:var(--green-d)}
+.gauge-row{display:flex;flex-direction:column;gap:3px;padding-top:6px}
+.gauge{position:relative;height:22px;border-radius:999px;border:2px solid var(--wood-d);
+  background:linear-gradient(90deg,#8FB6E6 0%,#E9D27E 42%,#E8834A 74%,#D4533D 100%)}
+.gauge .zone{position:absolute;top:-4px;bottom:-4px;background:rgba(79,157,105,.5);border:2px solid var(--green-d);border-radius:6px}
+.gauge .pointer{position:absolute;top:-8px;width:6px;height:34px;margin-left:-3px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px #fff}
+.gauge.in-zone .pointer{background:var(--green-d)}.gauge.low .pointer{background:var(--blue)}.gauge.high .pointer{background:#C43A2B}
+.gauge-labels{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-2);font-weight:700}
+.gauge-labels span:nth-child(2){color:var(--ink);font-weight:800}
+.actions{display:flex;gap:8px;align-items:center}
+.btn-main{flex:1;height:44px;border-radius:12px;font-size:17px;font-weight:800;background:var(--terra);color:#fff;border:2px solid var(--terra-d);box-shadow:0 3px 0 var(--terra-d)}
+.btn-main:disabled{opacity:.45;box-shadow:none;cursor:default}
+.btn-main:not(:disabled):active{transform:translateY(3px);box-shadow:none}
+.btn-main.hold{background:var(--red);border-color:#8E2A48;box-shadow:0 3px 0 #8E2A48;touch-action:none}
+.btn-main.hold.active{transform:translateY(3px);box-shadow:none;filter:brightness(1.12)}
+.btn-ghost{height:44px;padding:0 12px;border-radius:12px;font-size:14px;font-weight:800;background:rgba(255,255,255,.75);border:2px solid var(--line-2);color:var(--ink-2);white-space:nowrap}
+.btn-ghost:disabled{opacity:.45}
+.btn-ghost:not(:disabled):active{transform:translateY(1px)}
+/* 药锅动效 */
+.pot .bubbles circle,.pot .steam path,.pot .smoke circle{opacity:0;transform-box:fill-box;transform-origin:center}
+.pot.has-herb .bubbles circle{animation:bubble 1.6s infinite}
+.pot .bubbles circle:nth-child(2){animation-delay:.5s}.pot .bubbles circle:nth-child(3){animation-delay:1s}
+.pot.simmering .steam path{animation:steam 2.2s infinite}
+.pot.simmering .steam path:nth-child(2){animation-delay:.7s}.pot.simmering .steam path:nth-child(3){animation-delay:1.4s}
+.pot.conflict .smoke circle{animation:smoke 2.4s infinite}
+.pot.conflict .smoke circle:nth-child(2){animation-delay:.8s}.pot.conflict .smoke circle:nth-child(3){animation-delay:1.6s}
+.pot .flames{opacity:0;transform-box:fill-box;transform-origin:50% 100%;transition:opacity .25s}
+.pot.simmering .flames{opacity:1}
+.pot.simmering .flames .f1{transform-box:fill-box;transform-origin:50% 100%;animation:flick .5s infinite alternate}
+.pot.simmering .flames .f2{transform-box:fill-box;transform-origin:50% 100%;animation:flick .33s infinite alternate-reverse}
+.pot.simmering.holding .flames{transform:scale(1.22)}
+@keyframes bubble{0%{opacity:0;transform:translateY(6px) scale(.6)}30%{opacity:.95}100%{opacity:0;transform:translateY(-16px) scale(1.05)}}
+@keyframes steam{0%{opacity:0;transform:translateY(8px)}40%{opacity:.65}100%{opacity:0;transform:translateY(-12px)}}
+@keyframes smoke{0%{opacity:0;transform:translateY(6px) scale(.7)}35%{opacity:.85}100%{opacity:0;transform:translateY(-14px) scale(1.2)}}
+@keyframes flick{from{transform:scaleY(.88) scaleX(1.06)}to{transform:scaleY(1.14) scaleX(.94)}}
+/* ---------- 药架 ---------- */
+#shelf{height:340px;flex:none;padding:8px 12px 10px;display:flex;flex-direction:column;gap:6px;position:relative;
+  background:repeating-linear-gradient(180deg,#B47E52 0 22px,#AA734A 22px 24px);border-top:4px solid var(--wood-d);box-shadow:0 -3px 0 var(--wood-xl) inset}
+.shelf-title{color:#FFF1DC;font-weight:800;font-size:15px;display:flex;justify-content:space-between;align-items:baseline;text-shadow:0 1px 0 rgba(0,0,0,.3)}
+.shelf-title small{font-weight:600;font-size:12px;opacity:.92}
+#cards{flex:1;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:1fr 1fr;gap:8px}
+.card{position:relative;background:var(--paper);border-radius:12px;border:3px solid var(--line-2);padding:5px 4px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;overflow:hidden;transition:transform .08s}
+.card:not(.disabled):active{transform:scale(.96)}
+.card .nat{font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;color:#fff;line-height:1.3}
+.card .nm{font-size:16px;font-weight:800;line-height:1.15}
+.card .sw{width:28px;height:10px;border-radius:4px;border:1px solid rgba(0,0,0,.15)}
+.card .tg{font-size:11px;color:var(--ink-2);line-height:1.3;min-height:29px}
+.card .tg b{color:var(--green-d)}
+.card .cost{font-size:11px;color:var(--ink-3);margin-top:auto}
+.card.selected{border-color:var(--green-d);background:#EAF5E6;box-shadow:0 0 0 2px var(--green) inset}
+.card.selected::after{content:"✓";position:absolute;right:3px;top:3px;font-size:12px;font-weight:900;color:#fff;background:var(--green);border-radius:50%;width:17px;height:17px;line-height:17px}
+.card.selected .cnt{position:absolute;right:3px;bottom:3px;font-size:11px;font-weight:900;color:#fff;background:var(--green-d);border-radius:999px;padding:0 6px}
+.card.recommended::before{content:"荐";position:absolute;left:-2px;top:-2px;font-size:11px;font-weight:900;color:#fff;background:var(--red);padding:2px 8px;border-radius:0 0 10px 0;z-index:1}
+.card.disabled{opacity:.55;pointer-events:none}
+/* ---------- 浮层 ---------- */
+.overlay{position:absolute;inset:0;background:rgba(58,38,24,.58);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+.overlay.soft{background:rgba(58,38,24,.42)}
+.panel{width:100%;max-height:928px;background:var(--paper);border-radius:18px;border:4px solid var(--wood-l);box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden}
+.panel-head{padding:10px 14px;background:linear-gradient(180deg,var(--wood-l),var(--wood));color:#FFF4E0;font-weight:800;font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.panel-head .btn-wood{padding:3px 10px;font-size:13px}
+.panel-body{padding:10px 14px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.stars{font-size:18px;color:#FFD86B;letter-spacing:2px;text-shadow:0 1px 0 #B9862A}
+.res-top{display:flex;gap:10px;align-items:center}
+#resPortrait{width:92px;height:122px;flex:none;border-radius:10px;border:2px solid var(--line-2);background:linear-gradient(180deg,#F3E6CC,#E6D3AE);overflow:hidden}
+#resPortrait svg{display:block;width:100%;height:100%}
+.res-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+#resTitle{font-size:20px;font-weight:800}
+#resLine{font-size:14px;line-height:1.45;color:var(--ink-2);background:var(--paper);border:2px solid var(--line-2);border-radius:10px;padding:6px 8px}
+.res-score{display:flex;align-items:baseline;gap:10px;background:var(--amber-l);border-radius:12px;padding:6px 12px}
+.res-score .big{font-size:40px;font-weight:900;color:var(--terra-d);line-height:1.1;min-width:92px;text-align:center}
+.res-score .sub{font-size:12px;color:var(--ink-2);font-weight:700}
+.rows{display:flex;flex-direction:column;gap:4px}
+.row{display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:5px 8px;border-radius:8px;background:#fff;border:1px solid var(--line)}
+.row .k{color:var(--ink-2);font-weight:700}
+.row .v{font-weight:800;text-align:right}
+.row .v small{display:block;font-size:11px;color:var(--ink-3);font-weight:600}
+.row.warn{background:#FBE7EA;border-color:#F1BFC7}
+.row.good{background:var(--green-l);border-color:#BFDCBB}
+.row.total{background:var(--amber-l);border-color:#E4C877}
+.res-actions{padding:10px 14px 12px;display:flex}
+/* 药典 */
+.hint{font-size:12px;color:var(--ink-2);background:var(--amber-l);border-radius:8px;padding:6px 8px;line-height:1.4}
+.cx{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.cx.rec{border-color:var(--red);background:#FFF5F7}
+.cx .sw{width:14px;height:40px;border-radius:5px;border:1px solid rgba(0,0,0,.15);flex:none}
+.cx .nm{width:46px;font-weight:800;font-size:15px;flex:none}
+.cx .tg{flex:1;display:flex;gap:4px;flex-wrap:wrap}
+.tagp{font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;color:#fff}
+.tagp.plain{background:#fff;color:var(--ink-2);border:1px solid var(--line-2)}
+.cx .ds{font-size:12px;color:var(--ink-3);width:150px;line-height:1.3}
+.cx .rc{font-size:11px;font-weight:900;color:#fff;background:var(--red);border-radius:999px;padding:1px 7px}
+.codex-sub{font-weight:800;font-size:14px;color:var(--ink-2);margin-top:4px}
+.queue{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.qi{font-size:11px;line-height:1.25;border-radius:8px;padding:4px 6px;background:#fff;border:1px solid var(--line);display:flex;flex-direction:column;gap:1px}
+.qi b{font-size:12px}
+.qi .st{font-weight:800}
+.qi.locked{opacity:.5}
+.qi.done{border-color:var(--green-d);background:var(--green-l)}
+.qi.next{border-color:var(--amber);background:var(--amber-l)}
+.codex-foot{display:flex;justify-content:flex-end;padding-top:4px}
+.link-danger{font-size:12px;font-weight:800;color:var(--red-d);text-decoration:underline;padding:4px 6px}
+/* 离店 */
+.farewell-card{width:100%;background:var(--paper);border-radius:18px;border:4px solid var(--wood-l);padding:16px 18px;display:flex;flex-direction:column;gap:8px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.farewell-title{font-weight:900;font-size:20px;color:var(--terra-d)}
+.farewell-line{font-size:15px;line-height:1.5;color:var(--ink-2);min-height:44px}
+.farewell-sub{font-size:12px;color:var(--ink-3);font-weight:700}
+#toast{position:absolute;left:50%;bottom:360px;transform:translateX(-50%);background:rgba(63,42,26,.92);color:#FFF4E0;font-size:14px;font-weight:700;padding:8px 14px;border-radius:999px;z-index:30;white-space:nowrap;max-width:520px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <header id="hud">
+    <div class="title"><span class="leaf"></span>小小药水店</div>
+    <div class="hud-stats">
+      <span class="hud-pill"><i class="ico coin"></i><b id="hudCoins">0</b></span>
+      <span class="hud-pill"><i class="ico star">★</i><b id="hudRep">0</b></span>
+      <span class="hud-pill soft" id="hudServed">已接 0 单</span>
+    </div>
+    <button id="btnCodex" class="btn-wood" type="button">药典</button>
+  </header>
+  <section id="guestPanel">
+    <div id="portrait"></div>
+    <div class="guest-info">
+      <div class="guest-head"><span id="guestName">—</span><span id="guestTier" class="tier daily">日常</span></div>
+      <div class="bubble" id="guestStory"></div>
+      <div id="guestSymptom"></div>
+      <div class="chips" id="needTags"></div>
+    </div>
+  </section>
+  <section id="potPanel">
+    <div class="pot-top">
+      <div id="potWrap" class="pot"></div>
+      <div class="pot-right">
+        <div class="pot-title"><span>药锅 · 三味一剂</span><small id="potCount">入锅 0/3</small></div>
+        <div class="slots" id="slots"></div>
+        <div id="potStatus"></div>
+      </div>
+    </div>
+    <div class="gauge-row">
+      <div class="gauge" id="gauge"><div class="zone" id="gaugeZone"></div><div class="pointer" id="pointer"></div></div>
+      <div class="gauge-labels"><span>小火</span><span id="fireReadout">待开火</span><span>大火</span></div>
+    </div>
+    <div class="actions">
+      <button id="btnSimmer" class="btn-main" type="button" disabled>开火煎制</button>
+      <button id="btnHold" class="btn-main hold hidden" type="button">按住控火</button>
+      <button id="btnClear" class="btn-ghost" type="button">清空药锅</button>
+    </div>
+  </section>
+  <section id="shelf">
+    <div class="shelf-title"><span>药架 · 十味材料</span><small>每味 2 金币 · 点选入锅（3 味）</small></div>
+    <div id="cards"></div>
+  </section>
+  <div id="resultPanel" class="overlay hidden">
+    <div class="panel result">
+      <div class="panel-head"><span>交付结算</span><span id="resStars" class="stars"></span></div>
+      <div class="panel-body">
+        <div class="res-top"><div id="resPortrait"></div><div class="res-text"><div id="resTitle"></div><div id="resLine"></div></div></div>
+        <div class="res-score"><div class="big" id="resTotal">0</div><div class="sub">总分 = 对症度 × 0.7 + 火候 × 0.3</div></div>
+        <div class="rows" id="resRows"></div>
+      </div>
+      <div class="res-actions"><button id="btnConfirm" class="btn-main" type="button">送客 · 下一位</button></div>
+    </div>
+  </div>
+  <div id="codexPanel" class="overlay hidden">
+    <div class="panel codex">
+      <div class="panel-head"><span>药典 · 十味材料</span><button id="btnCodexClose" class="btn-wood" type="button">关闭</button></div>
+      <div class="panel-body">
+        <div id="codexHint" class="hint"></div>
+        <div id="codexList"></div>
+        <div class="codex-sub">客人队列（12 单 · 口碑 ★4 解锁疑难 · ★12 解锁回访）</div>
+        <div id="codexQueue" class="queue"></div>
+        <div class="codex-foot"><button id="btnReset" class="link-danger" type="button">重置存档</button></div>
+      </div>
+    </div>
+  </div>
+  <div id="farewell" class="overlay soft hidden">
+    <div class="farewell-card">
+      <div class="farewell-title" id="farewellTitle">客人离店</div>
+      <div class="farewell-line" id="farewellLine"></div>
+      <div class="farewell-sub">下一位客人马上就到…（点一下立即继续）</div>
+    </div>
+  </div>
+  <div id="toast" class="hidden"></div>
+</div>
+<script>
+'use strict';
+/* =====================================================================
+ * 小小药水店 · M1 核心配药循环（单文件构建）
+ * 口径效力链：ALIGNMENT.md > SPEC-01 顶部横幅 > SPEC-02 > DESIGN §4/§5/§6 > ACCEPTANCE
+ * ===================================================================== */
+
+/* ---------- 常量（数值照横幅 #11/#14 与 SPEC-01 §5.3 写死） ---------- */
+const STAGE_W = 540, STAGE_H = 960;
+const SAVE_KEY = 'potion_save_v1';
+const SAVE_VERSION = 1;                 // SPEC-02 §6.1
+const COST_PER_HERB = 2;                // 每味材料成本
+const CONFLICT_PENALTY = 25;            // 寒+热同锅扣分
+const HARMONY_OFFSET = 25;              // 调和抵消（全额，等价于 penalty=0）
+const MATCH_WEIGHT = 0.7, FIRE_WEIGHT = 0.3;
+const STAR_THRESHOLDS = [55, 75, 90];   // 1 星 / 2 星 / 3 星
+const STAR_MULT = { 3: 1.5, 2: 1.0, 1: 0.6, 0: 0.0 };
+const ZERO_STAR_RATE = 0.3;             // 主聊天裁定定版（横幅 #14 ②）：0 星基础钱系数
+const TIP_AMOUNT = 5, TIP_MIN_FIRE = 90;// 三星且火候 ≥90 给小费
+const REP_BY_STAR = { 3: 2, 2: 1, 1: 0, 0: 0 };
+const HARD_UNLOCK_REP = 4, RETURN_UNLOCK_REP = 12;
+const NATURES = ['寒', '热', '温', '补'];
+const BREW_DURATION = 5000;             // 控火时长 ms
+const FIRE_ZONE = { lo: 0.42, hi: 0.72 };// 绿区（绿区宽窄为写手补白，非规格数值）
+const FIRE_TEMP = { start: 0.2, heatUp: 0.55, coolDown: 0.45 };
+
+/* 主聊天裁定定版（横幅 #14 ①）：重复交付口碑 = 差额制，只补「本次应得 − 历史最佳已给」，下限 0 */
+function repForServe(stars, prevBestStars) {
+  const now = REP_BY_STAR[stars] || 0;
+  const prev = REP_BY_STAR[prevBestStars] || 0;
+  return Math.max(0, now - prev);
+}
+
+/* ---------- 材料（DESIGN §4 / ALIGNMENT #17 #18；tags[0] 为四性） ---------- */
+const INGREDIENTS = [
+  { id: 'bohe',    name: '薄荷', tags: ['寒', '提神'],            color: '#7FB069', desc: '辛凉解表，提神醒脑' },
+  { id: 'jiang',   name: '姜',   tags: ['热', '止咳'],            color: '#E0B36A', desc: '温中散寒，温肺止咳' },
+  { id: 'shengdi', name: '生地', tags: ['寒', '养颜'],            color: '#6E5A8C', desc: '清热凉血，滋阴养颜' },
+  { id: 'gancao',  name: '甘草', tags: ['温', '止咳', '调和'],    color: '#A9714B', desc: '调和诸药，缓急止咳' },
+  { id: 'chenpi',  name: '陈皮', tags: ['温', '祛湿'],            color: '#E2942E', desc: '理气健脾，燥湿化痰' },
+  { id: 'juhua',   name: '菊花', tags: ['寒', '安神'],            color: '#F2CB66', desc: '清肝明目，安神定志' },
+  { id: 'guizhi',  name: '桂枝', tags: ['热', '止痛'],            color: '#B0553A', desc: '温通经脉，散寒止痛' },
+  { id: 'fuling',  name: '茯苓', tags: ['温', '安神', '祛湿'],    color: '#EDE4CB', desc: '健脾宁心，利水渗湿' },
+  { id: 'danggui', name: '当归', tags: ['补', '养颜'],            color: '#8E4B5A', desc: '补血活血，调养气色' },
+  { id: 'fengmi',  name: '蜂蜜', tags: ['补', '止咳', '不苦'],    color: '#F4B23E', desc: '润肺止咳，药甜不苦' },
+];
+const INGREDIENT_MAP = Object.fromEntries(INGREDIENTS.map(i => [i.id, i]));
+const INGREDIENT_BY_NAME = Object.fromEntries(INGREDIENTS.map(i => [i.name, i]));
+const NATURE_COLOR = { '寒': '#5B7FC4', '热': '#D4533D', '温': '#E2942E', '补': '#8E5A7A' };
+
+/* ---------- 客人订单（SPEC-02 §4.3 唯一数据源；文案原创） ----------
+ * tier: daily 0..3 常驻 | hard 4..7 口碑≥4 | return 8..11 口碑≥12 且初访 bestStars≥1
+ * tagPortions：需求份数（默认 1）；单 10 养颜 2 份 = 须两味不同的养颜材料 */
+const ORDERS = [
+  { id: 'g01_laochen', npcId: 'laochen', name: '老陈（渔夫）', tier: 'daily', requiredTags: ['热', '止咳'], price: 20, returnOf: null,
+    story: '河湾打鱼三十年，头一回被一阵北风撂倒。三天了，网没捞着几条，嗓子倒咳得像破风箱。',
+    symptomText: '风寒咳嗽：捂着喉咙直咳，想要点热乎的、能止咳的药。',
+    promiseLine: '下回带新鲜江鱼来，还得再麻烦老板。' },
+  { id: 'g02_aling', npcId: 'aling', name: '阿绫（绣娘）', tier: 'daily', requiredTags: ['安神'], price: 20, returnOf: null,
+    story: '府里那幅百鸟图催得紧，她绣到子时还舍不得放针。如今眼一闭全是乱飞的丝线，翻来覆去到天亮。',
+    symptomText: '失眠多梦：眼底一片青影，想求一碗能让人睡安稳的药。',
+    promiseLine: '绣完这幅并蒂莲，再来讨一剂养气色的方子。' },
+  { id: 'g03_dashan', npcId: 'dashan', name: '大山（樵夫）', tier: 'daily', requiredTags: ['止痛'], price: 20, returnOf: null,
+    story: '西山柴林他砍了二十年，上月扛木头闪了腰。一到阴天，腿就酸得站不住，斧子都快提不起来。',
+    symptomText: '腰腿疼痛：捶着后腰咧嘴，想找能止住腰腿疼的药。',
+    promiseLine: '腰不疼了，劈两担好柴给老板送来。' },
+  { id: 'g04_xiaoman', npcId: 'xiaoman', name: '小满（豆腐西施）', tier: 'daily', requiredTags: ['养颜'], price: 20, returnOf: null,
+    story: '镇口豆腐摊的小满，豆腐做得白白嫩嫩，自己却晒了一脸黢黑。下月赶集要相看人家，想养得水灵些。',
+    symptomText: '气色暗沉：凑近柜台小声问，有没有吃了能变好看的方子。',
+    promiseLine: '等庙会前再来求一剂提气色的好药。' },
+  { id: 'g05_teacher', npcId: 'teacher', name: '教书先生', tier: 'hard', requiredTags: ['热', '安神'], price: 36, returnOf: null,
+    story: '镇学堂的教书先生，白天淋了雨受了寒，夜里又惦记着明日要讲的课，翻来覆去睡不着。',
+    symptomText: '风寒又失眠：鼻子塞着，眼下发青，既要驱寒又要安神。',
+    promiseLine: '春闱讲学前，再来请教一味不苦的良方。' },
+  { id: 'g06_scholar', npcId: 'scholar', name: '赶考书生', tier: 'hard', requiredTags: ['祛湿', '提神'], price: 36, returnOf: null,
+    story: '背着书箱赶了半月路，鞋里都是湿气，人也昏昏沉沉。下月就要进考场，得打起精神来。',
+    symptomText: '湿气重又犯困：头身困重，想祛湿提神，赶考不能打盹。',
+    promiseLine: '金榜题名，回来给你题块匾。' },
+  { id: 'g07_hunter', npcId: 'hunter', name: '老猎户', tier: 'hard', requiredTags: ['止痛', '安神'], price: 36, returnOf: null,
+    story: '山里追了半辈子猎物，旧伤一到夜里就疼，疼得睡不着，睡着了又做噩梦。',
+    symptomText: '旧伤疼痛夜不能寐：想止痛，也想睡个安稳觉。',
+    promiseLine: '好了就把那张好皮子送你。' },
+  { id: 'g08_teahouse', npcId: 'teahouse', name: '茶楼老板娘', tier: 'hard', requiredTags: ['养颜', '不苦'], price: 36, returnOf: null,
+    story: '茶楼老板娘日日笑脸迎客，近来气色差了些。她什么苦都吃得了，就是吃不了苦药。',
+    symptomText: '气色不佳又怕苦：要养颜，药却不能苦。',
+    promiseLine: '回头给店里送两壶明前好茶。' },
+  { id: 'g09_laochen_r', npcId: 'laochen', name: '老陈（渔夫·回访）', tier: 'return', requiredTags: ['提神', '安神'], price: 50, returnOf: 'g01_laochen',
+    story: '老陈果然带着新鲜江鱼回来了，身后却躲着个七八岁的娃。娃明年要进学堂，一上台就腿软脸白，夜里怕得睡不着。',
+    returnLine: '老板，说好的新鲜江鱼我带来了——这回不为我，为俺家娃，求你给提提神、安安胆。',
+    symptomText: '怯场心虚：上台腿软、夜里睡不安稳，想提神也想安神。',
+    promiseLine: '娃有出息了，头一个来谢老板。' },
+  { id: 'g10_aling_r', npcId: 'aling', name: '阿绫（绣娘·回访）', tier: 'return', requiredTags: ['安神', '养颜'], price: 50, returnOf: 'g02_aling',
+    story: '阿绫的并蒂莲绣完了，人却瘦了一圈，眼下青影更深。她带来一方绣帕，说这回想求一剂既能安神又养气色的方子。',
+    returnLine: '并蒂莲绣好了，说好的那剂养气色的方子，这回可别忘了。',
+    symptomText: '失眠兼气色差：睡不好，脸色也黄，想安神又想养颜。',
+    promiseLine: '这块帕子绣的就是你这间小店。' },
+  { id: 'g11_xiaoman_r', npcId: 'xiaoman', name: '小满（豆腐西施·回访）', tier: 'return', requiredTags: ['养颜', '不苦'], price: 50, returnOf: 'g04_xiaoman',
+    tagPortions: { '养颜': 2 },
+    story: '小满的豆腐摊要开分店了，她忙得脸色发黄、眼下发青。她说这回得好好补一补，而且药要是苦的可一口不喝。',
+    returnLine: '提气色的好药我惦记好久了——这回养颜的得给我下足两味，再加一味不苦的。',
+    symptomText: '操劳气虚：气色差得很，养颜要下足两味，药还不能苦。',
+    promiseLine: '分店开张，头一碗豆腐脑给你留着。' },
+  { id: 'g12_teacher_r', npcId: 'teacher', name: '教书先生（回访）', tier: 'return', requiredTags: ['热', '安神', '不苦'], price: 50, returnOf: 'g05_teacher',
+    story: '先生带着全班的谢礼单来了，说是学生们凑钱请先生喝药。他受了寒、睡不好，还再三叮嘱药不能苦。',
+    returnLine: '说好讲学前要来请教不苦的良方——学生们等着先生回去上课呢。',
+    symptomText: '风寒失眠又怕苦：驱寒、安神，药不能苦。',
+    promiseLine: '学生们的谢礼，明年还有。' },
+];
+const ORDER_MAP = Object.fromEntries(ORDERS.map(o => [o.id, o]));
+ORDERS.forEach((o, i) => { o.index = i; });   // GuestOrder.index：与 loadGuest(index) 一一对应
+const RETURN_IDS = ORDERS.filter(o => o.tier === 'return').map(o => o.id);
+const NPC_IDS = [...new Set(ORDERS.map(o => o.npcId))];
+const TIER_LABEL = { daily: '日常', hard: '疑难', return: '回访' };
+
+/* ---------- 客人立绘配置（纯 CSS/SVG 扁平风，不嵌图） ---------- */
+const NPC_LOOK = {
+  laochen:  { skin: '#C98F6B', hair: '#8C8C8C', cloth: '#5B6F8F', cloth2: '#3F5068', hat: 'straw',    beard: 'grey' },
+  aling:    { skin: '#F3D4C0', hair: '#2E2430', cloth: '#D98BA0', cloth2: '#B86780', hat: 'bun',      tired: true },
+  dashan:   { skin: '#B9805A', hair: '#3A2A1E', cloth: '#8A5A3B', cloth2: '#5E3D28', hat: 'headband', beard: 'stubble' },
+  xiaoman:  { skin: '#F6DCC8', hair: '#2B1F1A', cloth: '#FBF3E4', cloth2: '#E8D7B8', hat: 'bun',      ribbon: '#D4537E' },
+  teacher:  { skin: '#E7C2A5', hair: '#4A3A30', cloth: '#6B7F9E', cloth2: '#4B5C75', hat: 'scholar',  beard: 'thin' },
+  scholar:  { skin: '#EACFB3', hair: '#2A2018', cloth: '#7FA7C9', cloth2: '#5B7F9F', hat: 'scholar' },
+  hunter:   { skin: '#B57A52', hair: '#4A3A2A', cloth: '#5E6B4A', cloth2: '#3F4A32', hat: 'fur',      beard: 'full' },
+  teahouse: { skin: '#F1CDB6', hair: '#3A1F1F', cloth: '#B03A5B', cloth2: '#7E2A44', hat: 'updo',     pin: '#E8B84B' },
+};
+
+/* ---------- 客人试喝反应（按本次星级；文案原创） ---------- */
+const REACTIONS = {
+  laochen:  ['这药……喝着不对劲，算了算了，钱照付。', '有点用，可咳还在，怕是不太对路。', '嗯，嗓子没那么痒了，再来一副就成。', '咳……通了！这口药下去，嗓子眼一下子松快了，好手艺！'],
+  aling:    ['一点困意都没有……这药怕是没煎到家。', '能眯一会儿，可还是容易醒。', '昨夜总算睡了半宿，梦少多了。', '眼皮一沉就睡到了天亮，好久没这么松快过了，谢谢你。'],
+  dashan:   ['还是疼得钻心，白搭。', '疼轻了点，站久了还是发沉。', '酸劲儿下去大半，明天能上山了。', '腰跟腿都松了！这斧子我又提得动了，你这锅神了。'],
+  xiaoman:  ['脸还是黄黄的，钱我照给，药就不喝了。', '好像亮了一点，也可能是天光好。', '气色好了些，粉都不用扑太厚。', '镜子拿来——这脸真润了！下月相看人家，我有底气了！'],
+  teacher:  ['又冷又睡不着，这药喝下去心里发凉。', '夜里还是醒了两回，鼻子也还塞着。', '寒气散了大半，睡得也比前几日安稳。', '鼻通了，夜也睡踏实了，明日讲课中气足得很！'],
+  scholar:  ['头还是昏的，书都看不进去。', '困意压下去一阵，走两步又沉了。', '湿气散了些，人精神了点。', '身上轻快了，眼睛也亮了，这回进考场不怕打盹！'],
+  hunter:   ['疼得睡不着，白熬一夜。', '疼还是疼，就是没那么扎人了。', '疼钝了些，能睡上几个时辰了。', '夜里不疼了，一觉到天亮，连噩梦都没来！'],
+  teahouse: ['苦得我直皱眉，气色也没见好。', '是有点苦……气色倒稍好一点。', '不苦，喝得下去，脸色也回来了些。', '甜丝丝的，一点不苦！这气色，明天茶楼得多备三壶！'],
+};
+/* ---------- 运行态（单一状态对象；对外只经 snapshot() 深拷贝暴露） ---------- */
+const state = {
+  coins: 0, reputation: 0,
+  guestIndex: -1, currentGuestId: null, requiredTags: [], chosen: [],
+  phase: 'idle', fireQuality: 0,
+  completed: {}, returnQueue: [], promisedNpcIds: [],
+  upgrades: {}, adDaily: { date: '', count: 0 },
+  lastResult: null,
+};
+let fireInjected = false;      // setFireQuality 注入或控火已结束：真人控火帧不再改写 fireQuality
+let pendingSettlement = null;  // serve() 预算的结算，FINISH_SIMMER 时应用
+let pendingNextIndex = null;   // NEXT_GUEST 选客结果，QUEUE_RESOLVED 加载
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const round1 = v => Math.round(v * 10) / 10;
+const deepCopy = v => JSON.parse(JSON.stringify(v));
+const isNonNegInt = v => Number.isInteger(v) && v >= 0;
+function resolveIngredient(id) {
+  if (typeof id !== 'string') return null;
+  return INGREDIENT_MAP[id] || INGREDIENT_BY_NAME[id] || null;
+}
+function currentOrder() { return state.guestIndex >= 0 ? ORDERS[state.guestIndex] : null; }
+
+/* ---------- 存档 potion_save_v1（SPEC-02 §6.1 结构 / §6.2 校验 / §6.3 自愈） ---------- */
+function createDefaultSave() {
+  return { version: SAVE_VERSION, coins: 0, reputation: 0, completed: {}, promisedNpcIds: [], upgrades: {}, adDaily: { date: '', count: 0 }, updatedAt: 0 };
+}
+function validateAndNormalizeSave(p) {
+  if (!p || typeof p !== 'object' || Array.isArray(p) || p.version !== SAVE_VERSION) return null;
+  if (!isNonNegInt(p.coins) || !isNonNegInt(p.reputation)) return null;
+  if (!p.completed || typeof p.completed !== 'object' || Array.isArray(p.completed)) return null;
+  const completed = {};
+  for (const [oid, rec] of Object.entries(p.completed)) {
+    const o = ORDER_MAP[oid];
+    if (!o || !rec || typeof rec !== 'object') return null;
+    if (typeof rec.bestScore !== 'number' || !Number.isFinite(rec.bestScore) || rec.bestScore < 0) return null;
+    if (rec.bestStars !== 1 && rec.bestStars !== 2 && rec.bestStars !== 3) return null;
+    if (!isNonNegInt(rec.clearCount) || rec.clearCount < 1) return null;
+    completed[oid] = { orderId: oid, guestIndex: o.index, bestScore: rec.bestScore, bestStars: rec.bestStars, clearCount: rec.clearCount };
+  }
+  let promisedNpcIds;
+  if (p.promisedNpcIds === undefined) promisedNpcIds = [];
+  else if (!Array.isArray(p.promisedNpcIds) || p.promisedNpcIds.some(x => !NPC_IDS.includes(x))) return null;
+  else promisedNpcIds = [...new Set(p.promisedNpcIds)];
+  let upgrades = {};
+  if (p.upgrades !== undefined) {
+    if (p.upgrades && typeof p.upgrades === 'object' && !Array.isArray(p.upgrades) && Object.values(p.upgrades).every(isNonNegInt)) upgrades = { ...p.upgrades };
+  }
+  let adDaily = { date: '', count: 0 };
+  if (p.adDaily !== undefined) {
+    const a = p.adDaily;
+    if (a && typeof a === 'object' && typeof a.date === 'string' && isNonNegInt(a.count)) adDaily = { date: a.date, count: a.count };
+  }
+  const updatedAt = (typeof p.updatedAt === 'number' && Number.isFinite(p.updatedAt) && p.updatedAt >= 0) ? p.updatedAt : 0;
+  return { version: SAVE_VERSION, coins: p.coins, reputation: p.reputation, completed, promisedNpcIds, upgrades, adDaily, updatedAt };
+}
+function writeToStorage(data) {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); return true; } catch (e) { return false; }
+}
+function applySaveToState(s) {
+  state.coins = s.coins; state.reputation = s.reputation; state.completed = deepCopy(s.completed);
+  state.promisedNpcIds = [...s.promisedNpcIds]; state.upgrades = { ...s.upgrades }; state.adDaily = { ...s.adDaily };
+  state.returnQueue = [];
+}
+function buildSaveData() {
+  return { version: SAVE_VERSION, coins: state.coins, reputation: state.reputation, completed: state.completed,
+    promisedNpcIds: [...state.promisedNpcIds], upgrades: { ...state.upgrades }, adDaily: { ...state.adDaily }, updatedAt: Date.now() };
+}
+function save() { return writeToStorage(buildSaveData()); }
+function fallbackSave(reason) {
+  const fresh = createDefaultSave();
+  applySaveToState(fresh);
+  if (reason !== 'NO_SAVE') { console.warn('[SPEC-02] 存档回退新档:', reason); writeToStorage(fresh); }
+  syncReturnQueue();
+  return { ok: false, reason };
+}
+function loadSave() {
+  let raw = null;
+  try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return fallbackSave('STORAGE_UNAVAILABLE'); }
+  if (raw == null || raw === '') return fallbackSave('NO_SAVE');
+  let parsed;
+  try { parsed = JSON.parse(raw); } catch (e) { return fallbackSave('CORRUPT_JSON'); }
+  const s = validateAndNormalizeSave(parsed);
+  if (!s) return fallbackSave('INVALID_SAVE');
+  applySaveToState(s); syncReturnQueue();
+  return { ok: true, reason: 'OK' };
+}
+function resetSave() {
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* 忽略 */ }
+  stopSimmerLoop();
+  applySaveToState(createDefaultSave());
+  state.guestIndex = -1; state.currentGuestId = null; state.requiredTags = []; state.chosen = [];
+  state.phase = 'idle'; state.fireQuality = 0; state.lastResult = null; fireInjected = false;
+  pendingSettlement = null; pendingNextIndex = null;
+  const i = selectNextGuest();
+  dispatch('GUEST_ENTER', { guestIndex: i });
+  render();
+  return true;
+}
+
+/* ---------- 人情簿（SPEC-02 §5.2 纯函数推导，不作可变状态存储） ---------- */
+function deriveNotebook(completed, reputation) {
+  const nb = {};
+  for (const npcId of NPC_IDS) {
+    const init = ORDERS.find(o => o.npcId === npcId && o.tier !== 'return');
+    const ret = init ? ORDERS.find(o => o.returnOf === init.id) || null : null;
+    const initDone = init && (completed[init.id] ? completed[init.id].bestStars : 0) >= 1;
+    const retDone = ret && (completed[ret.id] ? completed[ret.id].bestStars : 0) >= 1;
+    let st;
+    if (!initDone) st = 'unmet';
+    else if (!ret || retDone) st = 'completed';
+    else if (reputation >= RETURN_UNLOCK_REP) st = 'return_ready';
+    else st = 'promised';
+    nb[npcId] = st;
+  }
+  return nb;
+}
+
+/* ---------- 解锁 / 回访队列 / 选客（SPEC-02 §4.4） ---------- */
+function isTierUnlocked(tier) {
+  if (tier === 'daily') return true;
+  if (tier === 'hard') return state.reputation >= HARD_UNLOCK_REP;
+  return state.reputation >= RETURN_UNLOCK_REP;
+}
+function isOrderUnlocked(o) {
+  if (!isTierUnlocked(o.tier)) return false;
+  if (o.tier === 'return') return (state.completed[o.returnOf] ? state.completed[o.returnOf].bestStars : 0) >= 1;
+  return true;
+}
+function isLoadableIndex(i, force) {
+  return Number.isInteger(i) && i >= 0 && i < ORDERS.length && (!!force || isOrderUnlocked(ORDERS[i]));
+}
+function isOrderDone(id) { return (state.completed[id] ? state.completed[id].bestStars : 0) >= 1; }   // F1-1：与 deriveNotebook / isOrderUnlocked 同口径
+function syncReturnQueue() {
+  state.returnQueue = state.returnQueue.filter(id => !isOrderDone(id));
+  for (const o of ORDERS) {
+    if (o.tier !== 'return') continue;
+    if (!isOrderUnlocked(o) || isOrderDone(o.id) || state.returnQueue.includes(o.id)) continue;
+    state.returnQueue.push(o.id);
+  }
+}
+function selectNextGuest() {
+  while (state.returnQueue.length) {
+    const o = ORDER_MAP[state.returnQueue.shift()];
+    if (o && !isOrderDone(o.id) && isOrderUnlocked(o)) return o.index;
+  }
+  for (const o of ORDERS) if (isOrderUnlocked(o) && !isOrderDone(o.id)) return o.index;
+  if (state.reputation < RETURN_UNLOCK_REP) {
+    let best = null;
+    for (const o of ORDERS) {
+      const c = state.completed[o.id];
+      if (c && isOrderDone(o.id) && isOrderUnlocked(o) && c.bestStars < 3 && (!best || c.bestStars < state.completed[best.id].bestStars)) best = o;
+    }
+    if (best) return best.index;
+  }
+  // F1-2：轮转兜底——从 guestIndex+1 起向前扫描第一个已解锁且可加载的订单；全无可选返回 null（不强行推进）
+  const n = ORDERS.length, start = state.guestIndex >= 0 ? state.guestIndex + 1 : 0;
+  for (let k = 0; k < n; k++) { const i = (start + k) % n; if (isLoadableIndex(i)) return i; }
+  return null;
+}
+
+/* ---------- 七态状态机（SPEC-02 §4.1/§4.2） ---------- */
+function enterGuest(i) {
+  const o = ORDERS[i];
+  stopSimmerLoop();
+  state.guestIndex = i; state.currentGuestId = o.id; state.requiredTags = [...o.requiredTags];
+  state.chosen = []; state.fireQuality = 0; state.lastResult = null; fireInjected = false;
+  state.phase = 'listening';
+}
+function dispatch(event, payload) {
+  const p = state.phase;
+  const fail = reason => { console.warn('[SPEC-02] Invalid transition', { phase: p, event }); return { ok: false, phase: p, reason: reason || 'INVALID_TRANSITION' }; };
+  const ok = () => ({ ok: true, phase: state.phase });
+  switch (event) {
+    case 'GUEST_ENTER': {
+      if (p !== 'idle') return fail();
+      const i = payload ? payload.guestIndex : undefined;
+      if (!isLoadableIndex(i)) return fail('LOCKED');
+      enterGuest(i); return ok();
+    }
+    case 'START_BREW': {
+      if (p !== 'listening') return fail();
+      state.chosen = []; state.fireQuality = 0; fireInjected = false;
+      state.phase = 'brewing'; return ok();
+    }
+    case 'START_SIMMER': {
+      if (p !== 'brewing') return fail();
+      if (state.chosen.length < 1) return { ok: false, phase: p, reason: 'EMPTY_POT' };
+      state.phase = 'simmering'; startSimmerLoop(); return ok();
+    }
+    case 'FINISH_SIMMER': {
+      if (p !== 'simmering') return fail();
+      const r = pendingSettlement || settleOrder();
+      pendingSettlement = null;
+      applySettlement(r);
+      state.phase = 'settling'; save(); return ok();
+    }
+    case 'CONFIRM_SETTLE': {
+      if (p !== 'settling') return fail();
+      applyLeaving();
+      state.phase = 'leaving'; save(); return ok();
+    }
+    case 'NEXT_GUEST': {
+      if (p !== 'leaving') return fail();
+      state.phase = 'queueing'; syncReturnQueue(); pendingNextIndex = selectNextGuest(); return ok();
+    }
+    case 'QUEUE_RESOLVED': {
+      if (p !== 'queueing') return fail();
+      const explicit = !!(payload && Number.isInteger(payload.guestIndex));
+      if (explicit && !isLoadableIndex(payload.guestIndex)) return fail('LOCKED');
+      const i = explicit ? payload.guestIndex : pendingNextIndex;
+      pendingNextIndex = null;
+      if (i === null || i === undefined) {                  // F1-2：全无可选 → 保持当前客人，不滞留 queueing
+        if (state.guestIndex < 0) return fail('LOCKED');
+        enterGuest(state.guestIndex); return ok();
+      }
+      enterGuest(i); return ok();
+    }
+    default: return fail('UNKNOWN_EVENT');
+  }
+}
+function applyLeaving() {
+  const o = currentOrder(); const r = state.lastResult;
+  if (!o || !r) return;
+  if (o.tier !== 'return' && r.stars >= 1 && ORDERS.some(x => x.returnOf === o.id) && !state.promisedNpcIds.includes(o.npcId)) state.promisedNpcIds.push(o.npcId);
+}
+
+/* ---------- 判分（纯函数；scorePotion 2 参只算对症度） ---------- */
+function computeMatch(requiredTags, chosenIds, tagPortions) {
+  const req = Array.isArray(requiredTags) ? [...new Set(requiredTags.filter(t => typeof t === 'string'))] : [];
+  const portions = (tagPortions && typeof tagPortions === 'object') ? tagPortions : {};
+  const uniqIds = [...new Set((Array.isArray(chosenIds) ? chosenIds : []).filter(id => typeof id === 'string'))];
+  const carry = {}; const natures = new Set();
+  for (const id of uniqIds) {
+    const h = resolveIngredient(id);
+    if (!h) continue;                                  // 未知 id 视为无标签，不贡献覆盖
+    for (const t of h.tags) carry[t] = (carry[t] || 0) + 1;
+    const nat = h.tags.find(t => NATURES.includes(t));
+    if (nat) natures.add(nat);
+  }
+  let covered = 0, total = 0; const coveredTags = [], missingTags = [];
+  for (const t of req) {
+    const portion = (Number.isFinite(portions[t]) && portions[t] >= 1) ? Math.floor(portions[t]) : 1;
+    const c = Math.min(portion, carry[t] || 0);
+    covered += c; total += portion;
+    (c >= portion ? coveredTags : missingTags).push(t);
+  }
+  const baseScore = round1(total ? 100 * covered / total : 100);
+  const hasConflict = natures.has('寒') && natures.has('热');
+  const harmonized = hasConflict && uniqIds.some(id => { const h = resolveIngredient(id); return !!h && h.tags.includes('调和'); });   // F1-3：与覆盖计数同一解析口径
+  const penalty = hasConflict ? Math.max(0, CONFLICT_PENALTY - (harmonized ? HARMONY_OFFSET : 0)) : 0;
+  const matchScore = round1(clamp(baseScore - penalty, 0, 100));
+  return { symptomScore: matchScore, matchScore, coveredTags, missingTags, hasConflict, harmonized, baseScore, penalty };
+}
+function scorePotion(requiredTags, chosenIds) { return computeMatch(requiredTags, chosenIds, null); }
+
+/* 内部结算（不得命名为 scorePotion）：总分 = 对症度×0.7 + 火候×0.3 */
+function settleOrder() {
+  const o = currentOrder();
+  const m = computeMatch(state.requiredTags, state.chosen, o ? o.tagPortions : null);
+  const fireScore = round1(clamp(state.fireQuality, 0, 100));
+  const totalScore = round1(m.matchScore * MATCH_WEIGHT + fireScore * FIRE_WEIGHT);
+  const stars = totalScore >= STAR_THRESHOLDS[2] ? 3 : totalScore >= STAR_THRESHOLDS[1] ? 2 : totalScore >= STAR_THRESHOLDS[0] ? 1 : 0;
+  const starMult = stars === 0 ? ZERO_STAR_RATE : STAR_MULT[stars];
+  const tip = (stars === 3 && fireScore >= TIP_MIN_FIRE) ? TIP_AMOUNT : 0;
+  const grossGold = Math.round((o ? o.price : 0) * starMult) + tip;
+  const costGold = state.chosen.length * COST_PER_HERB;
+  const netGold = grossGold - costGold;
+  const prev = o ? state.completed[o.id] : null;
+  const reputationDelta = repForServe(stars, prev ? prev.bestStars : 0);
+  return {
+    matchScore: m.matchScore, symptomScore: m.matchScore, fireScore, totalScore, stars,
+    hasConflict: m.hasConflict, harmonized: m.harmonized,
+    coveredTags: m.coveredTags, missingTags: m.missingTags,
+    grossGold, costGold, netGold, reputationDelta,
+    cost: costGold, gross: grossGold, guestIndex: state.guestIndex,
+  };
+}
+function applySettlement(r) {
+  const o = currentOrder(); if (!o) return;
+  const prev = state.completed[o.id];                       // 先读历史最佳，再写 completed（差额口径时序）
+  state.coins = Math.max(0, state.coins + r.netGold);       // 金币不跟差额，每次按本次星级全额；下限 0
+  state.reputation += r.reputationDelta;
+  if (r.stars >= 1) {
+    state.completed[o.id] = {
+      orderId: o.id, guestIndex: o.index,
+      bestScore: prev ? Math.max(prev.bestScore, r.totalScore) : r.totalScore,
+      bestStars: prev ? Math.max(prev.bestStars, r.stars) : r.stars,
+      clearCount: (prev ? prev.clearCount : 0) + 1,
+    };
+  }
+  state.lastResult = r;
+}
+
+/* ---------- 契约 API（ACCEPTANCE §0 / ALIGNMENT §5） ---------- */
+function loadGuest(i, opts) {
+  if (state.phase === 'simmering') return false;
+  if (!isLoadableIndex(i, !!(opts && opts.force))) return false;
+  enterGuest(i); render(); return true;
+}
+function addIngredient(id) {
+  const ing = resolveIngredient(id); if (!ing) return false;
+  if (state.phase === 'listening') { const r = dispatch('START_BREW'); if (!r.ok) return false; } // 选材即开始配药（listening→brewing 合法迁移）
+  if (state.phase !== 'brewing' || state.chosen.length >= 3) return false;
+  state.chosen.push(ing.id); render(); return true;
+}
+function removeIngredient(id) {
+  if (state.phase !== 'brewing') return false;
+  const idx = state.chosen.indexOf(id); if (idx < 0) return false;
+  state.chosen.splice(idx, 1); render(); return true;
+}
+function clearPot() {
+  if (state.phase !== 'brewing' || state.chosen.length === 0) return false;
+  state.chosen = []; render(); return true;
+}
+function setFireQuality(q) {
+  if (typeof q !== 'number' || !Number.isFinite(q)) return state.fireQuality;   // NaN/非数字：忽略并返回当前内部值
+  if (state.phase === 'simmering') stopSimmerLoop();                            // 控火中注入：停止计时，phase 不变
+  fireInjected = true;
+  state.fireQuality = round1(clamp(q, 0, 1) * 100);
+  render(); return state.fireQuality;
+}
+function serve() {
+  const p = state.phase;
+  if (p === 'settling' || p === 'leaving' || p === 'queueing') return state.lastResult;  // 已结算：幂等
+  if (state.chosen.length !== 3) return null;                                             // 未满 3 味：null，不改状态
+  if (p === 'brewing') { const r = dispatch('START_SIMMER'); if (!r.ok) return null; }
+  if (state.phase !== 'simmering') return null;
+  finalizeSimmerEarly();
+  pendingSettlement = settleOrder();
+  const r = dispatch('FINISH_SIMMER', { totalScore: pendingSettlement.totalScore });
+  render();
+  return r.ok ? state.lastResult : null;
+}
+function getScore() { return state.lastResult ? state.lastResult.totalScore : null; }
+function nextGuest() {
+  const a = dispatch('NEXT_GUEST'); if (!a.ok) return a;
+  const b = dispatch('QUEUE_RESOLVED'); render(); return b;
+}
+function unlockedTiers() {
+  const t = ['daily'];
+  if (state.reputation >= HARD_UNLOCK_REP) t.push('hard');
+  if (state.reputation >= RETURN_UNLOCK_REP) t.push('return');
+  return t;
+}
+function snapshot() {
+  return {
+    coins: state.coins, reputation: state.reputation, guestIndex: state.guestIndex,
+    requiredTags: [...state.requiredTags],
+    ingredients: INGREDIENTS.map(i => ({ id: i.id, name: i.name, tags: [...i.tags] })),
+    chosen: [...state.chosen], phase: state.phase,
+    completed: Object.fromEntries(Object.entries(state.completed).map(([k, v]) => [k, { ...v }])),
+    lastResult: state.lastResult ? { ...state.lastResult, coveredTags: [...state.lastResult.coveredTags], missingTags: [...state.lastResult.missingTags] } : null,
+    fireQuality: state.fireQuality,
+    currentGuestId: state.currentGuestId,
+    returnQueue: [...state.returnQueue],
+    tagPortions: (() => { const o = currentOrder(); return o && o.tagPortions ? { ...o.tagPortions } : null; })(),   // F1-4：当前订单份数要求（只读副本，无则 null）
+    unlockedTiers: unlockedTiers(),
+    notebook: deriveNotebook(state.completed, state.reputation),
+  };
+}
+window.__game = {
+  get state() { return snapshot(); },
+  getState() { return snapshot(); },
+  loadGuest, addIngredient, removeIngredient, clearPot, setFireQuality, serve, getScore, scorePotion,
+  dispatch, nextGuest, save, loadSave, resetSave,
+  constants: Object.freeze({ COST_PER_HERB, CONFLICT_PENALTY, HARMONY_OFFSET, MATCH_WEIGHT, FIRE_WEIGHT, STAR_THRESHOLDS,
+    STAR_MULT, ZERO_STAR_RATE, TIP_AMOUNT, TIP_MIN_FIRE, REP_BY_STAR, HARD_UNLOCK_REP, RETURN_UNLOCK_REP, SAVE_KEY }),
+};
+window.scorePotion = scorePotion;
+
+/* ---------- SVG 立绘（半身色块 + 表情随结算星级变化；纯代码绘制，不嵌图） ---------- */
+const $ = id => document.getElementById(id);
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function shade(h, f) { return '#' + hexToRgb(h).map(v => Math.round(v * f).toString(16).padStart(2, '0')).join(''); }
+function mixColors(colors) {
+  if (!colors.length) return '#3B9E8E';
+  const acc = [0, 0, 0];
+  for (const c of colors) { const [r, g, b] = hexToRgb(c); acc[0] += r; acc[1] += g; acc[2] += b; }
+  return '#' + acc.map(v => Math.round(v / colors.length).toString(16).padStart(2, '0')).join('');
+}
+function bustSvg(npcId, mood) {
+  const L = NPC_LOOK[npcId] || NPC_LOOK.laochen;
+  const ink = '#2B1B12', skin = L.skin, skinD = shade(skin, 0.82);
+  const happy = mood === 'happy', delighted = mood === 'delighted', sad = mood === 'sad', sick = mood === 'sick', meh = mood === 'meh';
+  /* 背景：暖光圆窗 + 窗棂 */
+  let s = `<svg viewBox="0 0 170 272" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
+  s += `<rect width="170" height="272" fill="url(#bg${npcId})"/>`;
+  s += `<defs><linearGradient id="bg${npcId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7ECD4"/><stop offset="1" stop-color="#E6D3AE"/></linearGradient></defs>`;
+  s += `<circle cx="85" cy="86" r="52" fill="#FFE9B8" opacity=".75"/><circle cx="85" cy="86" r="52" fill="none" stroke="#C08A5A" stroke-width="5"/>`;
+  s += `<path d="M85 34 V138 M33 86 H137" stroke="#C08A5A" stroke-width="4"/>`;
+  /* 身体 / 脖子 / 头 */
+  s += `<rect x="72" y="150" width="26" height="60" rx="9" fill="${skinD}"/>`;
+  s += `<path d="M12 272 Q14 204 85 202 Q156 204 158 272 Z" fill="${L.cloth}"/>`;
+  s += `<path d="M56 204 L85 254 L114 204 Q85 220 56 204 Z" fill="${L.cloth2}"/>`;
+  s += `<circle cx="38" cy="114" r="8" fill="${skin}"/><circle cx="132" cy="114" r="8" fill="${skin}"/>`;
+  s += `<ellipse cx="85" cy="112" rx="48" ry="52" fill="${skin}"/>`;
+  s += `<path d="M37 112 Q35 56 85 54 Q135 56 133 112 Q128 84 85 82 Q42 84 37 112 Z" fill="${L.hair}"/>`;
+  /* 胡须（在嘴之前画，嘴叠在上面） */
+  if (L.beard === 'grey') s += `<path d="M52 136 Q85 184 118 136 Q112 168 85 176 Q58 168 52 136 Z" fill="#B9B4AD"/>`;
+  if (L.beard === 'full') s += `<path d="M46 128 Q48 178 85 182 Q122 178 124 128 Q114 160 85 164 Q56 160 46 128 Z" fill="${L.hair}"/>`;
+  if (L.beard === 'stubble') s += `<path d="M50 126 Q52 168 85 170 Q118 168 120 126 Q112 158 85 162 Q58 158 50 126 Z" fill="${L.hair}" opacity=".22"/>`;
+  if (L.beard === 'thin') s += `<path d="M78 162 q7 7 14 0" stroke="${L.hair}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  /* 眼睛 */
+  const eyeOpen = x => `<circle cx="${x}" cy="112" r="5.2" fill="${ink}"/><circle cx="${x + 1.8}" cy="110.2" r="1.6" fill="#fff"/>`;
+  const eyeArcUp = x => `<path d="M${x - 8} 114 q8 -11 16 0" stroke="${ink}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  const eyeArcDown = x => `<path d="M${x - 8} 111 q8 7 16 0" stroke="${ink}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  const eyeDroopy = (x, d) => `<path d="M${x - 8} ${108 - d} q8 3 16 ${5 + d}" stroke="${ink}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  let eyes;
+  if (delighted || happy) eyes = eyeArcUp(66) + eyeArcUp(104);
+  else if (sick) eyes = eyeArcDown(66) + eyeArcDown(104);
+  else if (sad) eyes = eyeDroopy(66, -1) + eyeDroopy(104, 1);
+  else eyes = eyeOpen(66) + eyeOpen(104);
+  if (L.tired) eyes += `<ellipse cx="66" cy="122" rx="9" ry="4" fill="#8E7AA8" opacity=".45"/><ellipse cx="104" cy="122" rx="9" ry="4" fill="#8E7AA8" opacity=".45"/>`;
+  /* 眉毛 */
+  let brows;
+  if (sick || sad) brows = `<path d="M56 98 L76 92" stroke="${L.hair}" stroke-width="4" stroke-linecap="round"/><path d="M94 92 L114 98" stroke="${L.hair}" stroke-width="4" stroke-linecap="round"/>`;
+  else if (meh) brows = `<path d="M56 92 q10 -4 20 0" stroke="${L.hair}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M94 97 h20" stroke="${L.hair}" stroke-width="4" stroke-linecap="round"/>`;
+  else brows = `<path d="M56 96 q10 -4 20 0" stroke="${L.hair}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M94 96 q10 -4 20 0" stroke="${L.hair}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  /* 腮红 / 汗滴 / 泪 */
+  let extra = '';
+  if (happy || delighted) extra += `<ellipse cx="54" cy="128" rx="9" ry="5" fill="#F08080" opacity=".55"/><ellipse cx="116" cy="128" rx="9" ry="5" fill="#F08080" opacity=".55"/>`;
+  if (sick) extra += `<path d="M126 86 q6 10 0 14 q-6 -4 0 -14 Z" fill="#8FC3E8"/>`;
+  if (sad) extra += `<path d="M112 120 q6 10 0 14 q-6 -4 0 -14 Z" fill="#8FC3E8"/>`;
+  /* 嘴 */
+  let mouth;
+  if (delighted) mouth = `<path d="M67 136 q18 24 36 0 Z" fill="#B5413F"/><path d="M76 148 q9 6 18 0 q-9 4 -18 0 Z" fill="#E8756F"/>`;
+  else if (happy) mouth = `<path d="M70 138 q15 14 30 0" stroke="${ink}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  else if (sick || sad) mouth = `<path d="M72 147 q13 -10 26 0" stroke="${ink}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  else if (meh) mouth = `<path d="M76 142 h18" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>`;
+  else mouth = `<path d="M74 140 q11 8 22 0" stroke="${ink}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  if (L.beard === 'grey') mouth += `<path d="M64 136 q9 -6 21 -1 q12 -5 21 1" stroke="#B9B4AD" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+  if (L.beard === 'full') mouth += `<path d="M64 134 q9 -6 21 -1 q12 -5 21 1" stroke="${L.hair}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+  if (L.beard === 'thin') mouth += `<path d="M68 135 q8 -5 17 -1 q9 -4 17 1" stroke="${L.hair}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  s += eyes + brows + extra + mouth;
+  /* 帽饰（最后画，盖住发顶） */
+  switch (L.hat) {
+    case 'straw': s += `<path d="M47 66 Q85 16 123 66 Z" fill="#E6C97A"/><ellipse cx="85" cy="66" rx="70" ry="14" fill="#D9B86A"/><path d="M47 66 Q85 52 123 66" stroke="#B9862A" stroke-width="5" fill="none"/>`; break;
+    case 'bun': s += `<circle cx="85" cy="46" r="15" fill="${L.hair}"/>`;
+      if (L.ribbon) s += `<path d="M85 36 l-14 -9 v18 Z" fill="${L.ribbon}"/><path d="M85 36 l14 -9 v18 Z" fill="${L.ribbon}"/><circle cx="85" cy="36" r="4" fill="#A3273B"/>`;
+      else s += `<rect x="94" y="38" width="28" height="4" rx="2" fill="#E8B84B" transform="rotate(-25 94 38)"/><circle cx="121" cy="26" r="3.5" fill="#D4537E"/>`;
+      break;
+    case 'headband': s += `<path d="M37 86 Q85 72 133 86 L133 98 Q85 84 37 98 Z" fill="#B03A5B"/><path d="M130 92 l16 8 M130 92 l14 -8" stroke="#B03A5B" stroke-width="5" stroke-linecap="round"/>`; break;
+    case 'scholar': s += `<rect x="116" y="56" width="14" height="28" rx="3" fill="#2B2B33"/><path d="M45 78 Q85 36 125 78 L125 86 Q85 72 45 86 Z" fill="#2B2B33"/>`; break;
+    case 'fur': s += `<path d="M34 92 Q38 46 85 44 Q132 46 136 92 Q120 76 85 76 Q50 76 34 92 Z" fill="#6B4A2E"/><path d="M36 90 Q85 70 134 90" stroke="#8C6A4A" stroke-width="8" fill="none" stroke-linecap="round"/>`; break;
+    case 'updo': s += `<ellipse cx="85" cy="42" rx="21" ry="14" fill="${L.hair}"/><rect x="98" y="34" width="30" height="4" rx="2" fill="${L.pin || '#E8B84B'}" transform="rotate(-20 98 34)"/><circle cx="128" cy="22" r="4" fill="#D4537E"/>`; break;
+  }
+  if (delighted) s += `<path d="M22 30 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3 Z" fill="#FFE49A"/><path d="M148 44 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2 Z" fill="#FFE49A"/>`;
+  s += `</svg>`;
+  return s;
+}
+
+/* ---------- SVG 药锅（静态骨架；动画由 .pot 上的类驱动） ---------- */
+function potSvg() {
+  return `<svg viewBox="0 0 176 138" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <ellipse cx="88" cy="130" rx="64" ry="7" fill="#000" opacity=".12"/>
+  <path d="M62 112 L54 130 M114 112 L122 130 M88 116 L88 130" stroke="#3B2A1E" stroke-width="6" stroke-linecap="round"/>
+  <g class="flames"><path class="f1" d="M70 128 Q72 106 88 96 Q96 110 100 102 Q108 114 110 128 Z" fill="#F49E2C"/><path class="f2" d="M78 128 Q84 114 90 108 Q96 118 100 128 Z" fill="#FFD34E"/></g>
+  <path d="M46 66 Q40 116 88 124 Q136 116 130 66 Z" fill="#C67B4C"/>
+  <path d="M52 96 Q88 112 124 96 L122 108 Q88 120 54 108 Z" fill="#8A5A3B"/>
+  <path d="M46 72 Q24 66 30 86 Q34 100 50 96" fill="none" stroke="#8A5A3B" stroke-width="7" stroke-linecap="round"/>
+  <path d="M130 72 Q152 66 146 86 Q142 100 126 96" fill="none" stroke="#8A5A3B" stroke-width="7" stroke-linecap="round"/>
+  <ellipse cx="88" cy="66" rx="46" ry="13" fill="#E19A68"/>
+  <ellipse cx="88" cy="66" rx="38" ry="8" fill="#3B2A1E"/>
+  <ellipse id="potLiquid" cx="88" cy="66" rx="34" ry="6" fill="#3B9E8E"/>
+  <ellipse cx="66" cy="86" rx="9" ry="14" fill="#E9B183" opacity=".55"/>
+  <g class="bubbles"><circle cx="74" cy="64" r="3" fill="#fff"/><circle cx="92" cy="62" r="2.5" fill="#fff"/><circle cx="102" cy="66" r="2" fill="#fff"/></g>
+  <g class="steam" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><path d="M70 46 q-6 -10 0 -20 q6 -10 0 -18"/><path d="M88 44 q-6 -10 0 -20 q6 -10 0 -18"/><path d="M106 46 q-6 -10 0 -20 q6 -10 0 -18"/></g>
+  <g class="smoke" fill="#8A8A8A"><circle cx="70" cy="30" r="9"/><circle cx="88" cy="20" r="11"/><circle cx="106" cy="30" r="9"/></g>
+</svg>`;
+}
+
+/* ---------- 界面渲染 ---------- */
+let codexOpen = false;
+function guestMood() {
+  if (state.phase === 'settling' || state.phase === 'leaving' || state.phase === 'queueing') {
+    const st = state.lastResult ? state.lastResult.stars : 0;
+    return st >= 3 ? 'delighted' : st === 2 ? 'happy' : st === 1 ? 'meh' : 'sad';
+  }
+  if (state.phase === 'listening') { const o = currentOrder(); return o && o.tier === 'return' ? 'hopeful' : 'sick'; }
+  if (state.phase === 'brewing' || state.phase === 'simmering') return 'sick';   // F1-5：煎制中保持病容，settling 再按星级切换
+  return 'hopeful';
+}
+function tagCoverageText(o) {
+  // 返回 {tag: "已/需"} 文本，用于需求芯片与结算行
+  const portions = (o && o.tagPortions) || {};
+  const uniq = [...new Set(state.chosen)];
+  const out = {};
+  for (const t of state.requiredTags) {
+    const need = portions[t] || 1;
+    const have = uniq.filter(id => { const h = INGREDIENT_MAP[id]; return h && h.tags.includes(t); }).length;
+    out[t] = `${Math.min(have, need)}/${need}`;
+  }
+  return out;
+}
+function render() { renderHud(); renderGuest(); renderPot(); renderGauge(); renderCards(); renderOverlays(); }
+function renderHud() {
+  $('hudCoins').textContent = state.coins;
+  $('hudRep').textContent = state.reputation;
+  $('hudServed').textContent = `已接 ${Object.keys(state.completed).length}/12 单`;
+}
+function renderGuest() {
+  const o = currentOrder();
+  if (!o) {
+    $('portrait').innerHTML = ''; $('guestName').textContent = '—'; $('guestStory').textContent = '店里暂时没有客人。';
+    $('guestSymptom').textContent = ''; $('needTags').innerHTML = ''; return;
+  }
+  $('portrait').innerHTML = bustSvg(o.npcId, guestMood());
+  $('guestName').textContent = o.name;
+  const tb = $('guestTier'); tb.textContent = TIER_LABEL[o.tier]; tb.className = 'tier ' + o.tier;
+  $('guestStory').textContent = o.tier === 'return' ? (o.returnLine || o.story) : o.story;
+  $('guestSymptom').textContent = o.symptomText;
+  const m = computeMatch(state.requiredTags, state.chosen, o.tagPortions || null);
+  const cov = tagCoverageText(o);
+  const parts = ['<span class="lbl">需求</span>'];
+  for (const t of state.requiredTags) {
+    const [have, need] = cov[t].split('/').map(Number);
+    const cls = have >= need ? ' covered' : have > 0 ? ' partial' : '';
+    parts.push(`<span class="chip${cls}">${esc(t)}${need > 1 ? `<span class="n">×${need}</span>` : ''}${have > 0 && have < need ? `<span class="n">${have}/${need}</span>` : ''}</span>`);
+  }
+  $('needTags').innerHTML = parts.join('');
+}
+function renderPot() {
+  const wrap = $('potWrap');
+  const n = state.chosen.length;
+  const o = currentOrder();
+  const m = o ? computeMatch(state.requiredTags, state.chosen, o.tagPortions || null) : null;
+  wrap.classList.toggle('has-herb', n > 0);
+  wrap.classList.toggle('simmering', state.phase === 'simmering');
+  wrap.classList.toggle('holding', !!(sim && sim.holding));
+  wrap.classList.toggle('conflict', !!(m && m.hasConflict && !m.harmonized));
+  const liq = $('potLiquid');
+  if (liq) liq.setAttribute('fill', mixColors(state.chosen.map(id => (INGREDIENT_MAP[id] || {}).color || '#3B9E8E')));
+  $('potCount').textContent = `入锅 ${n}/3`;
+  const slots = [];
+  for (let k = 0; k < 3; k++) {
+    const id = state.chosen[k];
+    if (id && INGREDIENT_MAP[id]) {
+      const ing = INGREDIENT_MAP[id];
+      slots.push(`<div class="slot filled"><span class="num">${k + 1}</span><span class="dot" style="background:${ing.color};border-color:${shade(ing.color, 0.7)}"></span>${esc(ing.name)}</div>`);
+    } else slots.push(`<div class="slot"><span class="num">${k + 1}</span><span class="dot"></span>空</div>`);
+  }
+  $('slots').innerHTML = slots.join('');
+  const st = $('potStatus'); st.className = '';
+  if (state.phase === 'idle') st.textContent = '等待客人上门…';
+  else if (state.phase === 'listening') st.textContent = '点选下方药材入锅（三味一剂）';
+  else if (state.phase === 'brewing' || state.phase === 'simmering') {
+    if (m && m.hasConflict && !m.harmonized) { st.textContent = `寒热相克！对症度 −${m.penalty}（甘草可调和）`; st.classList.add('conflict'); }
+    else if (m && m.harmonized) { st.textContent = '甘草调和，寒热相克已解'; st.classList.add('harmonized'); }
+    else if (n < 3) st.textContent = `已入 ${n} 味，还需 ${3 - n} 味`;
+    else if (state.phase === 'simmering') { st.textContent = fireInjected ? `火候 ${state.fireQuality}，出锅中…` : '控火中：按住升温、松开降温，守住绿区'; st.classList.add('ok'); }
+    else { st.textContent = `三味齐了，对症度 ${m.matchScore}，可以开火`; st.classList.add('ok'); }
+  } else if (state.phase === 'settling') { st.textContent = '出锅！看看客人怎么说'; st.classList.add('ok'); }
+  else st.textContent = '客人离店，收拾药锅…';
+  $('btnSimmer').classList.toggle('hidden', state.phase !== 'brewing');
+  $('btnSimmer').disabled = n !== 3;
+  $('btnHold').classList.toggle('hidden', state.phase !== 'simmering');
+  $('btnHold').classList.toggle('active', !!(sim && sim.holding));
+  $('btnHold').textContent = fireInjected ? '火候已定，出锅中…' : '按住控火（松开降温）';
+  $('btnClear').disabled = !(state.phase === 'brewing' && n > 0);
+}
+function liveQuality() { return sim ? clamp(sim.inZoneMs / Math.max(1, sim.elapsedMs), 0, 1) : 0; }
+function renderGauge() {
+  const g = $('gauge');
+  $('gaugeZone').style.left = (FIRE_ZONE.lo * 100) + '%';
+  $('gaugeZone').style.width = ((FIRE_ZONE.hi - FIRE_ZONE.lo) * 100) + '%';
+  let t = null;
+  if (state.phase === 'simmering' && sim) t = sim.temp;
+  else if (fireInjected) t = state.fireQuality / 100;
+  g.classList.remove('in-zone', 'low', 'high');
+  const ptr = $('pointer');
+  if (t === null) { ptr.style.display = 'none'; }
+  else {
+    ptr.style.display = 'block'; ptr.style.left = (clamp(t, 0, 1) * 100) + '%';
+    g.classList.add(t >= FIRE_ZONE.lo && t <= FIRE_ZONE.hi ? 'in-zone' : t < FIRE_ZONE.lo ? 'low' : 'high');
+  }
+  const ro = $('fireReadout');
+  if (state.phase === 'simmering' && sim) ro.textContent = `守区 ${Math.round(liveQuality() * 100)}% · 剩余 ${(Math.max(0, BREW_DURATION - sim.elapsedMs) / 1000).toFixed(1)}s`;
+  else if (fireInjected) ro.textContent = `火候 ${state.fireQuality}`;
+  else ro.textContent = '待开火';
+}
+function renderCards() {
+  const o = currentOrder();
+  const canPick = state.phase === 'listening' || state.phase === 'brewing';
+  const rec = o && o.tier === 'daily' ? o.requiredTags : [];
+  $('cards').innerHTML = INGREDIENTS.map(ing => {
+    const cnt = state.chosen.filter(c => c === ing.id).length;
+    const isRec = rec.some(t => ing.tags.includes(t));
+    const tagsHtml = ing.tags.map(t => rec.includes(t) ? `<b>${esc(t)}</b>` : `<span>${esc(t)}</span>`).join(' ');
+    const cls = ['card', cnt ? 'selected' : '', isRec ? 'recommended' : '', canPick ? '' : 'disabled'].join(' ');
+    return `<button type="button" class="${cls}" data-id="${ing.id}" aria-label="${esc(ing.name)}：${esc(ing.tags.join('、'))}">
+      <span class="nat" style="background:${NATURE_COLOR[ing.tags[0]]}">${esc(ing.tags[0])}</span>
+      <span class="nm">${esc(ing.name)}</span><span class="sw" style="background:${ing.color}"></span>
+      <span class="tg">${tagsHtml}</span><span class="cost">2 金</span>${cnt > 1 ? `<span class="cnt">×${cnt}</span>` : ''}
+    </button>`;
+  }).join('');
+}
+function row(k, v, sub, cls) { return `<div class="row${cls ? ' ' + cls : ''}"><span class="k">${k}</span><span class="v">${v}${sub ? `<small>${esc(sub)}</small>` : ''}</span></div>`; }
+function renderResult() {
+  const r = state.lastResult, o = currentOrder(); if (!r || !o) return;
+  $('resStars').textContent = '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars);
+  $('resPortrait').innerHTML = bustSvg(o.npcId, guestMood());
+  $('resTitle').textContent = r.stars >= 3 ? '药到病除！' : r.stars === 2 ? '见效了！' : r.stars === 1 ? '勉强入口' : '药不对症…';
+  $('resLine').textContent = REACTIONS[o.npcId][r.stars];
+  $('resTotal').textContent = r.totalScore;
+  const mult = r.stars === 0 ? ZERO_STAR_RATE : STAR_MULT[r.stars];
+  const tip = r.grossGold - Math.round(o.price * mult);
+  const cov = tagCoverageText(o);
+  const covText = state.requiredTags.map(t => `${t} ${cov[t]}`).join('，');
+  const best = state.completed[o.id];
+  let repNote;
+  if (r.stars === 0) repNote = '零星不产出口碑，也不记入已完成';
+  else if (r.reputationDelta === 0) repNote = `不高于本单历史最佳 ★${best ? best.bestStars : r.stars}，不重复给（差额制）`;
+  else repNote = `累计口碑 ${state.reputation}（★4 解锁疑难 · ★12 解锁回访）`;
+  $('resRows').innerHTML = [
+    row('对症度', r.matchScore, `覆盖 ${covText}${r.hasConflict ? (r.harmonized ? ' · 寒热相克已由甘草调和' : ` · 寒热相克 −${CONFLICT_PENALTY}`) : ''}`, r.hasConflict && !r.harmonized ? 'warn' : ''),
+    row('火候', r.fireScore, '守区时长占比 × 100'),
+    row('总分', r.totalScore, `${r.matchScore} × 0.7 + ${r.fireScore} × 0.3 → ${r.stars} 星${best ? ` · 本单最佳 ${best.bestScore}` : ''}`, 'total'),
+    row('药价', `+${r.grossGold}`, `${o.price} 金 × ${mult}${tip ? ` + 小费 ${tip}（三星且火候 ≥ 90）` : ''}`),
+    row('材料成本', `−${r.costGold}`, `${state.chosen.length} 味 × ${COST_PER_HERB} 金`),
+    row('金币净增', `${r.netGold >= 0 ? '+' : ''}${r.netGold}`, `余额 ${state.coins}`, r.netGold >= 0 ? 'good' : 'warn'),
+    row('口碑', `+${r.reputationDelta}`, repNote, r.reputationDelta ? 'good' : ''),
+  ].join('');
+}
+function renderFarewell() {
+  const o = currentOrder(), r = state.lastResult; if (!o || !r) return;
+  const hasReturn = ORDERS.some(x => x.returnOf === o.id);
+  $('farewellTitle').textContent = r.stars >= 2 ? '客人满意地离店了' : r.stars === 1 ? '客人离店了' : '客人皱着眉走了';
+  let line;
+  if (r.stars === 0) line = o.tier === 'return' ? '（回访的客人摇了摇头，说改日再来。）' : '客人没留下什么约定，下次得煎得更好些。';
+  else if (o.tier === 'return') line = o.promiseLine || '（客人道谢离去。）';
+  else if (hasReturn) line = `约定：「${o.promiseLine}」`;
+  else line = o.promiseLine || '（客人道谢离去。）';
+  $('farewellLine').textContent = line;
+}
+function renderCodex() {
+  const o = currentOrder();
+  const rec = o && o.tier === 'daily' ? o.requiredTags : [];
+  const rp = state.reputation;
+  const unlockText = rp >= RETURN_UNLOCK_REP ? '日常 / 疑难 / 回访 三档已全部解锁' : rp >= HARD_UNLOCK_REP ? '日常 / 疑难 已解锁，★12 解锁回访档' : '日常档已解锁，★4 解锁疑难档，★12 解锁回访档';
+  const recText = o ? (o.tier === 'daily' ? ' 带「荐」的材料对当前客人需求有效（仅日常档给推荐）。' : ` 当前为${TIER_LABEL[o.tier]}档：不给推荐标记，相克陷阱自行斟酌。`) : '';
+  $('codexHint').textContent = `口碑 ★${rp}：${unlockText}。${recText}`;
+  $('codexList').innerHTML = INGREDIENTS.map(ing => {
+    const isRec = rec.some(t => ing.tags.includes(t));
+    const tags = ing.tags.map(t => NATURE_COLOR[t] ? `<span class="tagp" style="background:${NATURE_COLOR[t]}">${esc(t)}</span>` : `<span class="tagp plain">${esc(t)}</span>`).join('');
+    return `<div class="cx${isRec ? ' rec' : ''}"><span class="sw" style="background:${ing.color}"></span><span class="nm">${esc(ing.name)}</span><span class="tg">${tags}</span><span class="ds">${esc(ing.desc)}</span>${isRec ? '<span class="rc">荐</span>' : ''}</div>`;
+  }).join('');
+  $('codexQueue').innerHTML = ORDERS.map(x => {
+    const c = state.completed[x.id]; const unlocked = isOrderUnlocked(x);
+    const cls = ['qi', c ? 'done' : '', !unlocked ? 'locked' : '', x.id === state.currentGuestId ? 'next' : ''].join(' ');
+    const portions = x.tagPortions ? ' ' + Object.entries(x.tagPortions).map(([t, p]) => `${t}×${p}`).join(' ') : '';
+    const st = c ? '★'.repeat(c.bestStars) : unlocked ? '待接' : '未解锁';
+    return `<div class="${cls}"><b>${x.index + 1}. ${esc(x.name.replace(/（.*$/, ''))}</b><span>${TIER_LABEL[x.tier]} · <span style="white-space:nowrap">${esc(x.requiredTags.join('/'))}${esc(portions)}</span></span><span class="st">${st}</span></div>`;
+  }).join('');
+}
+function renderOverlays() {
+  const rp = $('resultPanel');
+  if (state.phase === 'settling' && state.lastResult) { rp.classList.remove('hidden'); renderResult(); } else rp.classList.add('hidden');
+  const fw = $('farewell');
+  if (state.phase === 'leaving') { fw.classList.remove('hidden'); renderFarewell(); } else fw.classList.add('hidden');
+  if (codexOpen) renderCodex();
+}
+
+/* ---------- 控火小游戏：5 秒，按住升温 / 松开降温，守区时长占比 = 火候品质 ---------- */
+let sim = null;            // 真人控火运行态 { raf, last, elapsedMs, inZoneMs, temp, holding }
+let farewellTimer = null;
+let toastTimer = null;
+function startSimmerLoop() {
+  if (fireInjected) { sim = null; return; }   // 脚本已注入火候：不起真人计时，phase 保持 simmering
+  stopSimmerLoop();
+  sim = { raf: 0, last: performance.now(), elapsedMs: 0, inZoneMs: 0, temp: FIRE_TEMP.start, holding: false };
+  const tick = now => {
+    if (!sim) return;
+    const dt = Math.min(50, now - sim.last); sim.last = now;
+    sim.elapsedMs += dt;
+    sim.temp = clamp(sim.temp + (sim.holding ? FIRE_TEMP.heatUp : -FIRE_TEMP.coolDown) * dt / 1000, 0, 1);
+    if (sim.temp >= FIRE_ZONE.lo && sim.temp <= FIRE_ZONE.hi) sim.inZoneMs += dt;
+    renderGauge();
+    if (sim.elapsedMs >= BREW_DURATION) { finishSimmer(); return; }
+    sim.raf = requestAnimationFrame(tick);
+  };
+  sim.raf = requestAnimationFrame(tick);
+}
+function stopSimmerLoop() { if (sim) { cancelAnimationFrame(sim.raf); sim = null; } }
+function finishSimmer() {                     // 真人控火自然结束：火候 = 守区时长 / 总时长 × 100
+  const s = sim; sim = null; cancelAnimationFrame(s.raf);
+  state.fireQuality = round1(clamp(s.inZoneMs / BREW_DURATION, 0, 1) * 100);
+  fireInjected = true;
+  render();
+  setTimeout(() => { if (state.phase === 'simmering' && state.lastResult === null) serve(); }, 350);
+}
+function finalizeSimmerEarly() {              // serve() 在控火途中被调用：按已累计守区时长结算
+  if (!sim) return;
+  const s = sim; sim = null; cancelAnimationFrame(s.raf);
+  state.fireQuality = round1(clamp(s.inZoneMs / BREW_DURATION, 0, 1) * 100);
+  fireInjected = true;
+}
+
+/* ---------- 事件接线 ---------- */
+function showToast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.classList.add('hidden'); toastTimer = null; }, 1800);
+}
+$('cards').addEventListener('click', e => {
+  const btn = e.target.closest('.card'); if (!btn || btn.classList.contains('disabled')) return;
+  if (state.phase !== 'listening' && state.phase !== 'brewing') return;
+  const id = btn.getAttribute('data-id');
+  if (state.chosen.includes(id)) { removeIngredient(id); return; }
+  if (!addIngredient(id)) showToast(state.chosen.length >= 3 ? '药锅满了（三味一剂），点已选材料可取消' : '现在不能加料');
+});
+$('btnSimmer').addEventListener('click', () => {
+  if (state.phase !== 'brewing' || state.chosen.length !== 3) return;
+  const r = dispatch('START_SIMMER'); if (r.ok) render();
+});
+$('btnClear').addEventListener('click', () => { clearPot(); });
+const holdBtn = $('btnHold');
+function setHolding(v) {
+  if (!sim || fireInjected) return;
+  if (sim.holding === v) return;
+  sim.holding = v;
+  holdBtn.classList.toggle('active', v);
+  $('potWrap').classList.toggle('holding', v);
+}
+holdBtn.addEventListener('pointerdown', e => { e.preventDefault(); try { holdBtn.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } setHolding(true); });
+holdBtn.addEventListener('pointerup', () => setHolding(false));
+holdBtn.addEventListener('pointercancel', () => setHolding(false));
+holdBtn.addEventListener('lostpointercapture', () => setHolding(false));
+holdBtn.addEventListener('contextmenu', e => e.preventDefault());
+function scheduleFarewell() {
+  farewellTimer = setTimeout(() => { farewellTimer = null; if (state.phase === 'leaving') nextGuest(); }, 1600);
+}
+$('btnConfirm').addEventListener('click', () => {
+  if (state.phase !== 'settling') return;
+  const r = dispatch('CONFIRM_SETTLE'); if (!r.ok) return;
+  render(); scheduleFarewell();
+});
+$('farewell').addEventListener('click', () => {
+  if (state.phase !== 'leaving') return;
+  if (farewellTimer) { clearTimeout(farewellTimer); farewellTimer = null; }
+  nextGuest();
+});
+function closeCodex() { codexOpen = false; $('codexPanel').classList.add('hidden'); }
+$('btnCodex').addEventListener('click', () => { codexOpen = true; $('codexPanel').classList.remove('hidden'); renderCodex(); });
+$('btnCodexClose').addEventListener('click', closeCodex);
+$('codexPanel').addEventListener('click', e => { if (e.target === $('codexPanel')) closeCodex(); });
+let resetArmed = 0;
+$('btnReset').addEventListener('click', () => {
+  const now = Date.now();
+  if (resetArmed && now - resetArmed < 3000) {
+    resetArmed = 0; $('btnReset').textContent = '重置存档';
+    resetSave(); closeCodex(); showToast('存档已重置，从新档开始');
+  } else {
+    resetArmed = now; $('btnReset').textContent = '再点一次确认重置（3 秒内）';
+    setTimeout(() => { if (resetArmed && Date.now() - resetArmed >= 2900) $('btnReset').textContent = '重置存档'; }, 3100);
+  }
+});
+/* 页面级手势拦截：禁止下拉刷新/双击缩放；药典列表内部允许滚动 */
+document.addEventListener('touchmove', e => { if (e.target.closest('.panel-body')) return; e.preventDefault(); }, { passive: false });
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('selectstart', e => e.preventDefault());
+
+/* ---------- 竖版 540×960 自适应缩放（无横向滚动、无元素溢出） ---------- */
+function fitStage() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const s = Math.min(vw / STAGE_W, vh / STAGE_H);
+  $('stage').style.transform = `scale(${s})`;
+}
+window.addEventListener('resize', fitStage);
+window.addEventListener('orientationchange', () => setTimeout(fitStage, 60));
+
+/* ---------- 初始化：读档一次 → 选客 → idle→listening ---------- */
+function init() {
+  $('potWrap').innerHTML = potSvg();
+  fitStage();
+  loadSave();                                            // SPEC-02 §6.4：仅启动阶段读取一次
+  const i = selectNextGuest();
+  const r = dispatch('GUEST_ENTER', { guestIndex: i });
+  if (!r.ok) console.warn('[SPEC-02] 初始选客失败', r);
+  render();
+}
+init();
+</script>
+</body>
+</html>
