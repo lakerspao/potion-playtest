@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<!--
+  《全镇的瓜，我包治》 第一章可玩试玩切片  ·  工单 orders/SLICE-CH1.md
+  ① 本文件为试玩专用切片（src/slice/），非正式构建；不许拷入 src/index.html，不等同 M2 系统层。
+  ② 图谱面板为 STUB 占位实现：只有已得碎片清单 + graphSlot 落点文字 + 成组提示占位文案（「成组确认正式版制作中」），无拼合/连线/比对逻辑。
+  ③ 存档为 localStorage 临时存档（键 melon_slice_save_v0：当前单元序号 + 已得碎片 + 各 NPC 信任累计），非 v2 正式存档；「重玩第一章」即清此键。
+  静音构建：无任何音频文件/合成音（结算页注「音乐制作中」）；零外部请求（仅相对引用 assets/）。
+  数据唯一事实源：scripts/ch1/ 八个剧本 md（台词逐字转录）；结构照 design/GOSSIP-DESIGN.md §7 / §9.2。
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全镇的瓜，我包治 · 第一章试玩切片</title>
+<link rel="icon" href="data:,">   <!-- 内联空图标：避免浏览器自动请求 /favicon.ico 产生 404（零外部请求） -->
+<style>
+  :root { --cream:#f4ead6; --wood:#6b4a2b; --wood-d:#3f2a17; --herb:#4f7a4a; --ink:#2b2419; --paper:#fffaf0; --cinnabar:#b5342c; --gold:#c69a3a; --muted:#8a7a62; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:#2b2419; color:var(--ink); font-family:"Noto Serif CJK SC","Songti SC","SimSun",serif; font-size:15px; line-height:1.6; }
+  button { font-family:inherit; font-size:inherit; cursor:pointer; }
+  button:disabled { cursor:not-allowed; }
+  #app { max-width:560px; margin:0 auto; min-height:100vh; background:var(--cream); display:flex; flex-direction:column; box-shadow:0 0 40px rgba(0,0,0,.5); }
+  /* 顶栏 */
+  .topbar { display:flex; align-items:center; gap:8px; padding:8px 12px; background:var(--wood); color:#f7efe0; }
+  .topbar .title { font-weight:700; letter-spacing:.5px; flex:1; font-size:15px; }
+  .topbar .title small { display:block; font-weight:400; font-size:11px; opacity:.8; }
+  .topbar button { background:#f7efe0; color:var(--wood-d); border:0; border-radius:4px; padding:5px 10px; font-size:13px; }
+  .topbar button:hover { background:#fff; }
+  .unitbar { display:flex; justify-content:space-between; align-items:center; padding:6px 12px; background:var(--paper); border-bottom:1px solid #d9c9a8; font-size:13px; color:var(--muted); }
+  .unitbar b { color:var(--wood-d); }
+  /* 场景 */
+  .scene { position:relative; height:300px; background:var(--wood-d) center/cover no-repeat; overflow:hidden; border-bottom:3px solid var(--wood); }
+  .scene .veil { position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(43,36,25,.85) 100%); }
+  .scene .scene-name { position:absolute; left:12px; top:10px; background:rgba(43,36,25,.75); color:#f7efe0; padding:3px 10px; border-radius:4px; font-size:13px; letter-spacing:1px; }
+  .portrait { position:absolute; left:16px; bottom:8px; width:150px; height:220px; border-radius:8px; overflow:hidden; background:#2b2419; box-shadow:0 6px 18px rgba(0,0,0,.6); border:2px solid var(--gold); }
+  .portrait img { width:100%; height:100%; object-fit:cover; object-position:top center; display:block; }
+  /* 无定妆图：主色调色块 + 姓名牌 + 标志物文字（不画人） */
+  .portrait.placeholder { display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; text-align:center; padding:8px; }
+  .portrait.placeholder .ph-name { font-size:22px; font-weight:700; letter-spacing:2px; text-shadow:0 1px 2px rgba(0,0,0,.5); }
+  .portrait.placeholder .ph-marker { font-size:13px; margin-top:6px; opacity:.95; }
+  .portrait.placeholder .ph-note { position:absolute; right:6px; bottom:6px; font-size:10px; opacity:.8; border:1px solid rgba(255,255,255,.5); padding:0 5px; border-radius:3px; }
+  .npc-plate { position:absolute; right:12px; bottom:10px; text-align:right; color:#f7efe0; }
+  .npc-plate .npc-name { font-size:18px; font-weight:700; text-shadow:0 1px 2px rgba(0,0,0,.7); }
+  .npc-plate .npc-voice { font-size:11px; opacity:.85; max-width:300px; }
+  .trust-box { position:absolute; right:12px; top:10px; background:rgba(255,250,240,.92); border:1px solid var(--gold); border-radius:4px; padding:3px 8px; font-size:12px; color:var(--wood-d); }
+  .pips { display:inline-flex; gap:2px; margin-left:4px; vertical-align:middle; }
+  .pips i { width:9px; height:9px; border-radius:50%; background:#d9c9a8; display:inline-block; }
+  .pips i.on { background:var(--cinnabar); }
+  /* 题眼 / 热点 */
+  .chips { display:flex; flex-wrap:wrap; gap:6px; padding:8px 12px; background:var(--paper); border-bottom:1px solid #d9c9a8; }
+  .chips .lbl { font-size:12px; color:var(--muted); align-self:center; }
+  .chip { border:1px solid var(--herb); background:#eef3ea; color:var(--wood-d); border-radius:12px; padding:2px 10px; font-size:12px; }
+  .chip.eye { border-color:var(--cinnabar); background:#f9e8e6; }
+  .chip.seen { opacity:.55; }
+  .obs { margin:0 12px 6px; padding:6px 10px; background:#fff8e6; border-left:3px solid var(--gold); font-size:13px; display:none; }
+  /* 表情/小动作横幅 */
+  .tell-banner { margin:8px 12px 0; padding:6px 10px; background:#3f2a17; color:#ffd9a0; border-radius:4px; font-size:13px; display:none; }
+  .tell-banner b { color:#ffb347; }
+  .expr-badge { display:inline-block; margin:0 12px; padding:1px 8px; border-radius:10px; background:#e8dcc3; color:var(--wood-d); font-size:12px; }
+  /* 对话框 */
+  .dialogue { margin:8px 12px; background:var(--paper); border:2px solid var(--wood); border-radius:8px; padding:10px 12px; min-height:96px; position:relative; }
+  .dialogue .speaker { font-weight:700; color:var(--wood); font-size:13px; margin-bottom:2px; }
+  .dialogue .speaker .expr { color:var(--cinnabar); font-weight:400; margin-left:6px; }
+  .dialogue .text { font-size:16px; min-height:26px; }
+  .dialogue .letter { font-size:18px; letter-spacing:2px; color:#3a2d1a; font-style:italic; }
+  .dialogue .sys { color:var(--muted); font-size:14px; }
+  .next-row { display:flex; justify-content:flex-end; gap:8px; padding:0 12px 8px; }
+  .btn { border:0; border-radius:6px; padding:8px 16px; background:var(--wood); color:#fff; }
+  .btn:hover { background:#5a3d22; }
+  .btn.primary { background:var(--herb); }
+  .btn.primary:hover { background:#42683e; }
+  .btn.ghost { background:#fff; color:var(--wood-d); border:1px solid var(--wood); }
+  .btn:disabled { opacity:.5; }
+  /* 选项 */
+  .choices { display:flex; flex-direction:column; gap:6px; padding:0 12px 8px; }
+  .choice { text-align:left; border:1px solid var(--wood); background:#fff; border-radius:6px; padding:7px 10px; display:flex; gap:8px; align-items:flex-start; }
+  .choice .tone { flex:0 0 52px; font-size:12px; color:#fff; background:var(--herb); border-radius:4px; text-align:center; padding:1px 0; margin-top:3px; }
+  .choice[data-tone=direct] .tone { background:#b0553a; }
+  .choice[data-tone=comfort] .tone { background:#c69a3a; }
+  .choice[data-tone=present] .tone { background:#6e5a8c; }
+  .choice .body { flex:1; }
+  .choice .hint { display:block; font-size:12px; color:var(--muted); margin-top:2px; }
+  .choice:disabled { background:#eee6d6; color:#8a7a62; border-color:#c9b896; }
+  .choice:disabled .tone { background:#a89a84; }
+  /* 配药 */
+  .brew { padding:4px 12px 8px; }
+  .brew .order-card { background:#fff8e6; border:1px dashed var(--gold); border-radius:6px; padding:6px 10px; font-size:13px; margin-bottom:8px; }
+  .mat-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  .mat { border:1px solid var(--wood); background:#fff; border-radius:6px; padding:4px 2px; text-align:center; font-size:12px; line-height:1.3; }
+  .mat b { display:block; font-size:14px; }
+  .mat .tags { color:var(--muted); font-size:11px; }
+  .mat.on { background:#e3eedd; border-color:var(--herb); box-shadow:inset 0 0 0 1px var(--herb); }
+  .mat:disabled { opacity:.45; }
+  .slots { display:flex; gap:6px; margin:8px 0; align-items:center; }
+  .slot { flex:1; height:36px; border:1px dashed var(--wood); border-radius:6px; background:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; }
+  .slot.filled { border-style:solid; background:#e3eedd; }
+  .brew-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .brew-sub { display:none; margin-top:8px; padding:8px; background:#fff8e6; border:1px solid var(--gold); border-radius:6px; }
+  .brew-sub .q { font-size:13px; margin-bottom:6px; }
+  .brew-sub button { display:block; width:100%; margin-top:5px; text-align:left; border:1px solid var(--wood); background:#fff; border-radius:6px; padding:6px 10px; }
+  .result { margin:8px 12px; padding:8px 10px; background:#eef3ea; border:1px solid var(--herb); border-radius:6px; font-size:14px; display:none; }
+  .stars { color:var(--gold); letter-spacing:2px; }
+  /* 结算页 */
+  .settle { margin:8px 12px 12px; background:var(--paper); border:2px solid var(--wood); border-radius:8px; padding:12px; display:none; }
+  .settle h3, .finale h3 { margin:0 0 8px; color:var(--wood-d); font-size:17px; }
+  .settle .row, .order-card .row, .result .row { display:flex; justify-content:space-between; gap:12px; padding:4px 0; border-bottom:1px dotted #d9c9a8; font-size:14px; }
+  .order-card .row span:last-child, .result .row span:last-child { text-align:right; }
+  .settle .promise { margin-top:8px; padding:8px; background:#fff8e6; border-left:3px solid var(--gold); font-size:14px; }
+  /* 图谱 STUB */
+  .graph { position:fixed; inset:0; background:rgba(43,36,25,.6); display:none; align-items:center; justify-content:center; z-index:50; }
+  .graph .panel { width:min(540px,94vw); max-height:88vh; overflow:auto; background:var(--paper); border:2px solid var(--wood); border-radius:8px; padding:12px; }
+  .graph h3 { margin:0 0 4px; }
+  .graph .stub { font-size:12px; color:var(--cinnabar); margin-bottom:8px; }
+  .graph .frag { padding:6px 8px; border:1px solid #d9c9a8; border-radius:6px; margin-bottom:6px; font-size:13px; background:#fff; }
+  .graph .frag .kind { display:inline-block; font-size:11px; padding:0 6px; border-radius:8px; background:#e8dcc3; color:var(--wood-d); margin-right:6px; }
+  .graph .frag .slot { display:block; color:var(--muted); font-size:12px; }
+  .graph .group { font-size:12px; color:var(--herb); margin-top:8px; }
+  .graph .empty { color:var(--muted); font-size:13px; padding:6px 0; }
+  /* 章末 */
+  .finale { margin:8px 12px 12px; background:var(--paper); border:2px solid var(--wood); border-radius:8px; padding:12px; display:none; }
+  .finale .big { font-size:20px; font-weight:700; color:var(--wood-d); margin-bottom:6px; }
+  .finale .music { font-size:11px; color:var(--muted); margin-top:8px; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#3f2a17; color:#ffe9b8; padding:8px 14px; border-radius:6px; font-size:13px; display:none; z-index:60; max-width:90vw; }
+  .toast b { color:#ffd9a0; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="title">全镇的瓜，我包治<small>第一章「新老板与老方子」· 试玩切片（非正式构建）</small></div>
+    <button id="btnGraph" type="button">图谱</button>
+    <button id="btnReset" type="button">重开</button>
+  </div>
+  <div class="unitbar"><span>单元 <b id="unitNo">-</b>/8 · <b id="unitName">-</b></span><span id="unitPhase">载入中</span></div>
+
+  <div class="scene" id="scene">
+    <img id="sceneBg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">
+    <div class="veil"></div>
+    <div class="scene-name" id="sceneName">济世药铺</div>
+    <div class="trust-box" id="trustBox">茶温 <span id="trustNum">50</span><span class="pips" id="trustPips"></span></div>
+    <div class="portrait" id="portrait"></div>
+    <div class="npc-plate" id="npcPlate"></div>
+  </div>
+
+  <div class="chips" id="eyeChips"></div>
+  <div class="chips" id="hotChips"></div>
+  <div class="obs" id="obsBox"></div>
+  <div class="tell-banner" id="tellBanner"></div>
+  <div class="expr-badge" id="exprBadge"></div>
+  <div class="dialogue" id="dialogue">
+    <div class="speaker" id="dlgSpeaker"></div>
+    <div class="text" id="dlgText"></div>
+  </div>
+  <div class="next-row"><button class="btn primary" id="btnNext" type="button">继续</button></div>
+  <div class="choices" id="choices"></div>
+
+  <div class="brew" id="brew">
+    <div class="order-card" id="orderCard"></div>
+    <div class="mat-grid" id="matGrid"></div>
+    <div class="slots" id="slots"></div>
+    <div class="brew-actions" id="brewActions"></div>
+    <div class="brew-sub" id="brewSub"></div>
+  </div>
+  <div class="result" id="result"></div>
+
+  <div class="settle" id="settle">
+    <h3 id="settleTitle">单结算</h3>
+    <div id="settleBody"></div>
+    <div class="promise" id="settlePromise"></div>
+    <div class="next-row" style="padding:8px 0 0"><button class="btn primary" id="btnNextUnit" type="button">下一单</button></div>
+  </div>
+
+  <div class="finale" id="finale">
+    <h3>「第一章完」</h3>
+    <div class="big" id="finFrag"></div>
+    <div id="finTrust"></div>
+    <div class="promise" id="finPreview" style="margin-top:8px"></div>
+    <div class="music">※ 音乐制作中（本切片为静音构建）</div>
+    <div class="next-row" style="padding:8px 0 0"><button class="btn primary" id="btnReplay" type="button">重玩第一章</button></div>
+  </div>
+</div>
+
+<div class="graph" id="graphPanel">
+  <div class="panel">
+    <h3>图谱（STUB）</h3>
+    <div class="stub">占位实现：清单 + 落点文字 + 成组提示；拼合 / 连线 / 比对正式版制作中。</div>
+    <div id="graphBody"></div>
+    <div class="next-row" style="padding:8px 0 0"><button class="btn ghost" id="btnCloseGraph" type="button">关闭图谱</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ================= 常量与判分（移植自 src/index.html，M1B 定版口径） ================= */
+const HERBS = [
+  { id: 'bohe',    name: '薄荷', tags: ['寒', '提神'],            color: '#7FB069', desc: '辛凉解表，提神醒脑' },
+  { id: 'jiang',   name: '姜',   tags: ['热', '止咳'],            color: '#E0B36A', desc: '温中散寒，温肺止咳' },
+  { id: 'shengdi', name: '生地', tags: ['寒', '养颜'],            color: '#6E5A8C', desc: '清热凉血，滋阴养颜' },
+  { id: 'gancao',  name: '甘草', tags: ['温', '止咳', '调和'],    color: '#A9714B', desc: '调和诸药，缓急止咳' },
+  { id: 'chenpi',  name: '陈皮', tags: ['温', '祛湿'],            color: '#E2942E', desc: '理气健脾，燥湿化痰' },
+  { id: 'juhua',   name: '菊花', tags: ['寒', '安神'],            color: '#F2CB66', desc: '清肝明目，安神定志' },
+  { id: 'guizhi',  name: '桂枝', tags: ['热', '止痛'],            color: '#B0553A', desc: '温通经脉，散寒止痛' },
+  { id: 'fuling',  name: '茯苓', tags: ['温', '安神', '祛湿'],    color: '#EDE4CB', desc: '健脾宁心，利水渗湿' },
+  { id: 'danggui', name: '当归', tags: ['补', '养颜'],            color: '#8E4B5A', desc: '补血活血，调养气色' },
+  { id: 'fengmi',  name: '蜂蜜', tags: ['补', '止咳', '不苦'],    color: '#F4B23E', desc: '润肺止咳，药甜不苦' },
+];
+const NATURES = ['寒', '热'];
+const CONFLICT_PENALTY = 25, HARMONY_OFFSET = 25, MATCH_WEIGHT = 0.7, FIRE_WEIGHT = 0.3;
+const STAR_THRESHOLDS = [55, 75, 90];          // 1 星 / 2 星 / 3 星
+const SLICE_FIRE = 85;                          // 切片无火候小游戏：固定文火 85（仅用于总分 = 对症度×0.7 + 火候×0.3）
+const SAVE_KEY = 'melon_slice_save_v0';
+const TRUST_BASE = 50;                          // GOSSIP-DESIGN §6.1：信任 0–100，茶温五格 凉/温/热/滚/沸
+const TRUST_LEVELS = ['凉', '温', '热', '滚', '沸'];
+const CHAPTER_FRAG_TOTAL = 27;                  // 00-batch-header §9.3-1：本批登记碎片/线索 27 条（结算页分母）
+const HERB_MAP = Object.fromEntries(HERBS.map(h => [h.id, h]));
+function round1(n) { return Math.round(n * 10) / 10; }
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+/* 判分公式移植自 src/index.html computeMatch / scorePotion（M1B 定版，逐行同口径）：
+   对症度 = 100×Σmin(份数,携带)/Σ份数 − (寒热同锅 ? 25 − (含调和 ? 25 : 0) : 0)，含份数口径 tagPortions（切片份数恒 1）。
+   药效星：总分 = 对症度×0.7 + 火候×0.3，阈 55/75/90 → 1/2/3 星。 */
+function scorePotion(requiredTags, chosenIds, tagPortions) {
+  const req = Array.isArray(requiredTags) ? [...new Set(requiredTags.filter(t => typeof t === 'string'))] : [];
+  const portions = (tagPortions && typeof tagPortions === 'object') ? tagPortions : {};
+  const uniqIds = [...new Set((Array.isArray(chosenIds) ? chosenIds : []).filter(id => typeof id === 'string'))];
+  const carry = {}; const natures = new Set();
+  for (const id of uniqIds) {
+    const h = HERB_MAP[id]; if (!h) continue;
+    for (const t of h.tags) carry[t] = (carry[t] || 0) + 1;
+    const nat = h.tags.find(t => NATURES.includes(t)); if (nat) natures.add(nat);
+  }
+  let covered = 0, total = 0; const coveredTags = [], missingTags = [];
+  for (const t of req) {
+    const portion = (Number.isFinite(portions[t]) && portions[t] >= 1) ? Math.floor(portions[t]) : 1;
+    const c = Math.min(portion, carry[t] || 0);
+    covered += c; total += portion; (c >= portion ? coveredTags : missingTags).push(t);
+  }
+  const baseScore = round1(total ? 100 * covered / total : 100);
+  const hasConflict = natures.has('寒') && natures.has('热');
+  const harmonized = hasConflict && uniqIds.some(id => { const h = HERB_MAP[id]; return !!h && h.tags.includes('调和'); });
+  const penalty = hasConflict ? Math.max(0, CONFLICT_PENALTY - (harmonized ? HARMONY_OFFSET : 0)) : 0;
+  const matchScore = round1(clamp(baseScore - penalty, 0, 100));
+  return { matchScore, coveredTags, missingTags, hasConflict, harmonized, baseScore, penalty };
+}
+function starsFor(match, fire) {
+  const total = round1(match * MATCH_WEIGHT + fire * FIRE_WEIGHT);
+  return { total, stars: total >= STAR_THRESHOLDS[2] ? 3 : total >= STAR_THRESHOLDS[1] ? 2 : total >= STAR_THRESHOLDS[0] ? 1 : 0 };
+}
+
+/* ================= NPC 静态表（GOSSIP-DESIGN §4.2/§4.4 定版：声口/主色调/标志物） ================= */
+const NPCS = {
+  laochen:     { name: '老陈',   voice: '话少、句短，常以咳断句；自称「老汉」，称玩家「老板丫头」', palette: '#5f7382', marker: '缺口粗瓷碗·渔网穗', portrait: 'assets/laochen.webp' },
+  aling:       { name: '阿绫',   voice: '轻声细语、尾音往下沉，爱用绣活打比方；称玩家「姐姐」', palette: '#b79bc4', marker: '银针簪·腕上红线', portrait: 'assets/aling.webp' },
+  dashan:      { name: '大山',   voice: '憨直、嗓门大、词穷，紧张就重复词；自称「俺」，称玩家「老板」', palette: '#8a5a2b', marker: '柴刀·柴褐', portrait: null },
+  xiaoman:     { name: '小满',   voice: '脆生生、语速快、爱算账，把感情说成买卖话；称玩家「老板」', palette: '#f1e6d8', marker: '小秤·钱袋', portrait: 'assets/xiaoman.webp' },
+  shenqingwu:  { name: '沈青梧', voice: '短句、命令式、不用语气词；称玩家「小老板」', palette: '#1f7a6d', marker: '大钥匙串·象牙算盘', portrait: 'assets/shenqingwu.webp' },
+  jinsanniang: { name: '金三娘', voice: '三句不离「天作之合」，得意处先扇两下葵扇；称玩家「老板」', palette: '#b5342c', marker: '葵扇·红线簿', portrait: null },
+  liuruyan:    { name: '柳如烟', voice: '软话裹刀，口头禅「这话也就跟你说」；称玩家「老板」', palette: '#8d6aa8', marker: '算盘·银簪·温茶壶', portrait: 'assets/liuruyan.webp' },
+  xiaoshuan:   { name: '小栓',   voice: '货郎担帮工', palette: '#6e5a44', marker: '货郎担', portrait: null },
+  atao:        { name: '阿桃',   voice: '绣坊学徒', palette: '#d8a0b0', marker: '绣绷', portrait: null },
+  letter:      { name: '无名信', voice: '', palette: '#3f2a17', marker: '茶摊粗纸', portrait: null },
+  system:      { name: '系统',   voice: '', palette: '#3f2a17', marker: '', portrait: null },
+};
+const SCENE_BG = 'assets/herbshop.webp';
+
+/* ================= 状态 / 临时存档 / __slice 钩子 ================= */
+const S = {
+  unitIndex: 0, phase: 'dialogue', fragments: [], trust: {}, finished: false,
+  trustStart: {},        // 本单起点信任（结算显示本单增减）
+  fragThisUnit: [],      // 本单产出（信息星依据）
+  tellsSeen: [], trueRevealed: false, failedA: false, presentUsed: false,
+  picks: [], brewResult: null, branch: null, stars: null,
+};
+function defaultTrust() { const t = {}; for (const id of Object.keys(NPCS)) t[id] = TRUST_BASE; return t; }
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ unitIndex: S.unitIndex, fragments: S.fragments, trust: S.trust, finished: S.finished })); } catch (e) { /* 存档失败不阻断试玩 */ }
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY); if (!raw) return;
+    const d = JSON.parse(raw);
+    if (Number.isInteger(d.unitIndex) && d.unitIndex >= 0 && d.unitIndex < UNITS.length) S.unitIndex = d.unitIndex;
+    if (Array.isArray(d.fragments)) S.fragments = d.fragments.filter(f => FRAG_INDEX[f.id]);
+    if (d.trust && typeof d.trust === 'object') for (const k of Object.keys(S.trust)) if (Number.isFinite(d.trust[k])) S.trust[k] = d.trust[k];
+    S.finished = !!d.finished;
+  } catch (e) { /* 坏档：按新档起步 */ }
+}
+function trustLevel(v) { return TRUST_LEVELS[clamp(Math.floor(v / 20), 0, 4)]; }
+function updateHook() {
+  const u = UNITS[S.unitIndex];
+  window.__slice = {
+    unitIndex: S.unitIndex, unitId: u ? u.id : null, phase: S.phase,
+    fragments: S.fragments.length, trust: Object.assign({}, S.trust), finished: S.finished,
+    fragmentIds: S.fragments.map(f => f.id), stars: S.stars, branch: S.branch, dialogueNode: S.nodeId || null,
+  };
+}
+window.__slice = {};
+
+/* ================= 碎片索引（段 2/3 填充 UNITS 后建立） ================= */
+const FRAG_INDEX = {};   // id → {id, kind, title, unit, group, slot}
+function rebuildFragIndex() {
+  for (const k of Object.keys(FRAG_INDEX)) delete FRAG_INDEX[k];
+  for (const u of UNITS) for (const f of (u.fragments || [])) FRAG_INDEX[f.id] = Object.assign({ unit: u.id, group: u.group }, f);
+}
+function grantFragment(id, note) {
+  const def = FRAG_INDEX[id]; if (!def) return null;
+  if (S.fragments.some(f => f.id === id)) { toast(`已持有：${def.kind}「${def.title}」（不重复产出）`); return null; }   // 同一碎片全章只入账一次
+  const got = Object.assign({}, def, { note: note || '' });
+  S.fragments.push(got); S.fragThisUnit.push(got); save(); updateHook();
+  toast(`碎片入账：<b>${got.kind}</b>「${got.title}」（来源：${got.unit}）${got.note ? ' · ' + got.note : ''}`);
+  return got;
+}
+
+/* ================= 通用 UI ================= */
+const $ = id => document.getElementById(id);
+function toast(html, ms) {
+  const t = $('toast'); t.innerHTML = html; t.style.display = 'block';
+  clearTimeout(toast._t); toast._t = setTimeout(() => { t.style.display = 'none'; }, ms || 2200);
+}
+function renderTrust() {
+  const u = UNITS[S.unitIndex]; const v = (u && S.trust[u.npcId] != null) ? S.trust[u.npcId] : null;
+  $('trustBox').classList.toggle('hidden', v == null);
+  if (v == null) return;
+  $('trustNum').textContent = `${v}（${trustLevel(v)}）`;
+  $('trustPips').innerHTML = Array.from({ length: 5 }, (_, i) => `<i class="${i < clamp(Math.floor(v / 20), 0, 5) ? 'on' : ''}"></i>`).join('');
+}
+function showPhase(p) { S.phase = p; $('unitPhase').textContent = { intro: '开场', dialogue: '问诊对话', brewing: '配药', settle: '单结算', graph: '图谱', finale: '章末', event: '章末事件' }[p] || p; updateHook(); }
+
+/* ================= 图谱面板（STUB） ================= */
+function renderGraph() {
+  const body = $('graphBody');
+  const got = S.fragments;
+  let html = `<div class="stub">已得碎片/线索 ${got.length} / ${CHAPTER_FRAG_TOTAL}（剧本登记口径）</div>`;
+  if (!got.length) html += `<div class="empty">还没有碎片。问诊破绽、配药抉择都会产出碎片。</div>`;
+  for (const f of got) {
+    html += `<div class="frag"><span class="kind">${f.kind}</span>${f.title}${f.note ? ` <small>（${f.note}）</small>` : ''}<span class="slot">来源：${f.unit} · 落点：${f.slot || '—'}</span></div>`;
+  }
+  html += `<div class="stub" style="margin-top:10px">成组提示（占位）</div>`;
+  for (const g of GRAPH_GROUPS) {
+    const n = got.filter(f => f.group === g.key && f.kind !== '线索').length;
+    html += `<div class="group">${g.name}：已集 ${n}/${g.total} 片（成组确认正式版制作中）</div>`;
+  }
+  body.innerHTML = html;
+}
+const GRAPH_GROUPS = [];   // 段 2/3 填充：{key, name, total}
+
+/* ================= 章末结算页 ================= */
+function renderFinale() {
+  showPhase('finale');
+  hideAll();
+  $('finale').style.display = 'block';
+  $('finFrag').textContent = `本章碎片数 ${S.fragments.length} / ${CHAPTER_FRAG_TOTAL}`;
+  const rows = UNITS.filter(u => u.npcId && NPCS[u.npcId] && u.kind !== 'event').map(u => {
+    const d = S.trust[u.npcId] - TRUST_BASE;
+    return `<div class="row"><span>${NPCS[u.npcId].name}</span><span>茶温 ${S.trust[u.npcId]}（${trustLevel(S.trust[u.npcId])}） · 本章 ${d >= 0 ? '+' : ''}${d}</span></div>`;
+  }).join('');
+  $('finTrust').innerHTML = `<div class="row" style="font-weight:700;color:var(--wood-d)"><span>茶温汇总</span><span>起始 ${TRUST_BASE}（温）</span></div>${rows}`;
+  $('finPreview').innerHTML = `结局预告：本章只埋伏笔、不揭反转——老陈的半句话、如烟的那本账，第二章「人情债」起逐条揭开。`;
+  S.finished = true; save(); updateHook();
+}
+
+/* ================= 单结算页 ================= */
+function renderSettle() {
+  showPhase('settle');
+  hideAll();
+  const u = UNITS[S.unitIndex];
+  const t0 = S.trustStart[u.npcId], t1 = S.trust[u.npcId];
+  const d = t1 - t0;
+  $('settleTitle').textContent = `单结算 · ${u.name}「${u.title}」`;
+  $('settleBody').innerHTML = `
+    <div class="row"><span>药效星</span><span class="stars">${S.stars ? '★'.repeat(S.stars.stars) + '☆'.repeat(3 - S.stars.stars) + ` <small>（总分 ${S.stars.total}）</small>` : '—（未试配：无星）'}</span></div>
+    <div class="row"><span>信息星</span><span class="stars">${'★'.repeat(infoStar(u))}${'☆'.repeat(3 - infoStar(u))}${u.infoNote ? ` <small>${u.infoNote}</small>` : ''}</span></div>
+    <div class="row"><span>信任（茶温）</span><span>${t0}（${trustLevel(t0)}） → ${t1}（${trustLevel(t1)}） · 本单 ${d >= 0 ? '+' : ''}${d} <span class="pips">${Array.from({ length: 5 }, (_, i) => `<i class="${i < clamp(Math.floor(t1 / 20), 0, 5) ? 'on' : ''}"></i>`).join('')}</span></span></div>
+    <div class="row"><span>本单碎片</span><span>${S.fragThisUnit.length ? S.fragThisUnit.map(f => `${f.kind}「${f.title}」`).join('；') : '无'}</span></div>
+    ${S.brewNote ? `<div class="row"><span>分支说明</span><span>${S.brewNote}</span></div>` : ''}`;
+  $('settlePromise').innerHTML = u.promise ? `约定句：${u.promise}` : (u.promiseNote || '');
+  $('btnNextUnit').textContent = S.unitIndex + 1 < UNITS.length ? `下一单：${UNITS[S.unitIndex + 1].name}` : '进入章末结算';
+  $('settle').style.display = 'block';
+  save(); updateHook();
+}
+function infoStar(u) {
+  if (u.kind === 'event') return 0;
+  if (S.failedA && u.infoCapFail != null) return Math.min(S.fragThisUnit.length ? Math.max(...S.fragThisUnit.map(f => ({ '线索': 1, '物证': 1, '口供': 2, '心结': 3, '主线': 3 }[f.kind] || 1))) : 0, u.infoCapFail);
+  const cap = u.infoCap != null ? u.infoCap : 3;
+  return Math.min(S.fragThisUnit.length ? Math.max(...S.fragThisUnit.map(f => ({ '线索': 1, '物证': 1, '口供': 2, '心结': 3, '主线': 3 }[f.kind] || 1))) : 0, cap);
+}
+function hideAll() {
+  for (const id of ['eyeChips', 'hotChips', 'obsBox', 'tellBanner', 'exprBadge', 'dialogue', 'choices', 'brew', 'result', 'settle', 'finale']) $(id).style.display = 'none';
+  $('btnNext').style.display = 'none';
+}
+
+/* ================= 数据（段 2：g01–g04；段 3：g18/g19/g20/ev01） ================= */
+const UNITS = [
+{
+  id: 'g01_laochen', kind: 'order', npcId: 'laochen', name: '老陈', title: '咳了十八年的江风', price: 20, group: 'laochen',
+  scene: '济世药铺 · 柜前', portrait: null,
+  story: '河湾打鱼三十年，头一回被一阵北风撂倒。三天了，网没捞着几条，嗓子倒咳得像破风箱。',
+  symptom: '风寒咳嗽：捂着喉咙直咳，想要点热乎的、能止咳的药。',
+  surfaceTags: ['热', '止咳'], trueTags: ['止咳', '安神'], trueStory: '他的咳是心病压着的咳——真需求 = 止咳+安神（明面单上没有安神）',
+  eyes: ['① 付钱的手在抖——不是冷，是攥着一把铜钱数了又数', '② 他的咳一声比一声压着，像怕咳出什么来'],
+  hotspots: [
+    { label: '墙上旧渔网', text: '场景热点：墙上旧渔网（物证，可点）→ 物证片入账。', grant: '老陈-物-旧渔网' },
+    { label: '柜台下旧账本', text: '翻到秋汛月，一行「支银十两，付跑信」——只作寻常旧账展示，不点亮。' },
+    { label: '铜药锅锅沿旧烫痕', text: '锅沿一道旧烫痕，可看，无说明。' },
+  ],
+  opening: [
+    { expr: '咳', text: '老板丫头，咳……给老汉抓副药。' },
+    { expr: '常态', text: '热乎的，能止咳的，老方子。' },
+  ],
+  rounds: [
+    { id: 'r1', repeatUntilTell: true, choices: [
+      { tone: 'probe', text: '陈伯这咳，多少年了？', trust: 2, lines: [{ expr: '常态', text: '老毛病，海风吹的。' }] },
+      { tone: 'direct', text: '您这咳不像风寒，倒像呛过水。', trust: -3, tell: 'T1', lines: [{ expr: '惊→心虚', text: '咳咳咳——丫头，咳，话不能乱讲。' }] },
+      { tone: 'comfort', text: '您先坐，我给您倒口热水。慢慢说，不赶时间。', trust: 5, tell: 'T1', lines: [{ expr: '哀', text: '……十八年了，就你这儿肯让老汉坐着说话。' }] },
+      { tone: 'present', text: '出示', alwaysDisabled: true, disabledHint: '出示：未持相关碎片，选项置灰（手里没东西给人看，老江湖不吃空话）' },
+    ] },
+    { id: 'r2', golden: true, choices: [
+      { tone: 'comfort', text: '那张网，是江上带回来的吧。', trust: 0, golden: true, reveal: true, grants: ['老陈-1-他喊的不是救命'], lines: [
+        { expr: '哀→心虚', text: '是阿江的网。他那晚喊的不是救命——咳咳——' },
+        { expr: '心虚', text: '是喊我把……没事，人老了，记岔了。', aside: '（改口点：半句被咳打断后改口「记岔了」）' }] },
+      { tone: 'direct', text: '他喊你把什么？', trust: -3, fail: 'A', downgrade: ['老陈-1-他喊的不是救命'], lines: [{ expr: '怒', text: '喊我把网收好！行了，抓药！' }] },
+      { tone: 'probe', text: '阿江，是您老伙计？', trust: 0, grants: ['老陈-线-阿江是他老伙计'], lines: [{ expr: '哀', text: '嗯。' }] },
+    ] },
+    { id: 'r3', choices: [
+      { tone: 'probe', text: '这药喝了十八年，就没想换个方子？', trust: 0, lines: [
+        { expr: '常态', text: '换啥。咳，方子没错，是老汉这命——' },
+        { expr: '常态', text: '丫头，你问得太多了。抓药吧。', aside: '（NPC 反问式收束，转配药）' }] },
+      { tone: 'comfort', text: '不换也成。今儿我给您添一味安神的，夜里睡沉些。', trust: 0, lines: [{ expr: '哀', text: '……安神？老汉这咳，还连着觉呢。', aside: '（不答应也不拒绝，真需求由玩家在配药抉择中定夺）' }] },
+    ] },
+  ],
+  tells: [{ id: 'T1', topic: '那晚江上 / 呛水', expr: '咳(专属)', action: '咳骤然变密+望向旧渔网', golden: 'comfort' }],
+  branches: [
+    { mode: 'true', label: '甲·对症（真需求）', note: '姜（热+止咳）+甘草（温+止咳+调和）+茯苓（温+安神+祛湿）', recipe: ['jiang', 'gancao', 'fuling'], judge: 'true',
+      reaction: { expr: '喜→哀', text: '这药……今晚老汉兴许能睡个整觉。' }, trust: 6, grants: ['老陈-心-想睡个整觉'] },
+    { mode: 'surface', label: '乙·将错就错（明面）', note: '姜+甘草+蜂蜜（热/止咳/不苦，明面全覆盖、不加安神）', recipe: ['jiang', 'gancao', 'fengmi'], judge: 'surface',
+      reaction: { expr: '常态→冷笑·自嘲', text: '跟十八年前那副，一模一样。' }, trust: 3, grants: ['老陈-2-十八年同一副药'] },
+    { mode: 'lure', label: '丙·引子（提神引）', lure: 'bohe', note: '姜+甘草+薄荷（薄荷替一位，提神引；寒热同锅靠甘草调和，覆盖变化、药效星可能降一档）', recipe: ['jiang', 'gancao', 'bohe'], judge: 'true',
+      reaction: { expr: '惊', text: '那晚江上风大，阿江说，货要是出事，他就——', aside: '（自觉失言，止住）' }, trust: 5, grants: ['老陈-3-阿江早知道货有问题'] },
+  ],
+  accident: { expr: '哀', text: '丫头，你这手艺……咳，还得练。', trust: -2, note: '寒热相克未调和（薄荷+姜同锅无甘草）' },
+  infoCap: 3, infoCapFail: 1,
+  promise: '下回带新鲜江鱼来，还得再麻烦老板。', promiseKey: '新鲜江鱼',
+  fragments: [
+    { id: '老陈-物-旧渔网', kind: '物证', title: '老陈-物-旧渔网', slot: '老陈 ↔ 阿江（虚位节点）之间的边预备位（灰）' },
+    { id: '老陈-1-他喊的不是救命', kind: '口供', title: '老陈-1-他喊的不是救命', slot: '边 [老陈, 阿江（虚位节点）]' },
+    { id: '老陈-2-十八年同一副药', kind: '口供', title: '老陈-2-十八年同一副药', slot: '边 [老陈, 前任老板（空椅子节点）]' },
+    { id: '老陈-3-阿江早知道货有问题', kind: '口供', title: '老陈-3-阿江早知道货有问题', slot: '主线区节点 阿江（虚位）' },
+    { id: '老陈-心-想睡个整觉', kind: '心结', title: '老陈-心-想睡个整觉', slot: '节点 老陈' },
+    { id: '老陈-线-阿江是他老伙计', kind: '线索', title: '老陈-线-阿江是他老伙计', slot: '（保底支线索；剧本未登记落点）' },
+  ],
+},
+{
+  id: 'g02_aling', kind: 'order', npcId: 'aling', name: '阿绫', title: '配不齐的心', price: 20, group: 'aling',
+  scene: '济世药铺 · 柜前', portrait: null,
+  story: '府里那幅百鸟图催得紧，她绣到子时还舍不得放针。如今眼一闭全是乱飞的丝线，翻来覆去到天亮。',
+  symptom: '失眠多梦：眼底一片青影，想求一碗能让人睡安稳的药。',
+  surfaceTags: ['安神'], trueTags: ['安神'], trueStory: '不是赶工失眠，是「睡个整觉，好有力气去提亲」——判分标签不变',
+  eyes: ['① 她嘴上说赶工，针线笸箩里压着的却不是百鸟图，是一幅并蒂莲，边角绣着一个「江」字', '② 她问药时先问的不是药效，是「喝了能不能做个好梦」'],
+  hotspots: [
+    { label: '针线笸箩里的并蒂莲图样', text: '可点细看：「江」字边角（伏笔 F05 登记，不点亮）。' },
+    { label: '笸箩底层', text: '笸箩底层压着件男式衣料（没做完的男式外衣）——场景描述，不入对话。' },
+  ],
+  opening: [
+    { expr: '常态', text: '姐姐，我夜里睡不着，眼一闭，全是乱飞的线。' },
+    { expr: '哀', text: '求一碗安神的药，让我睡个整觉吧。' },
+  ],
+  rounds: [
+    { id: 'r1', repeatUntilTell: true, choices: [
+      { tone: 'probe', text: '是赶工累的？府里那幅图，绣到哪儿了？', trust: 2, lines: [{ expr: '常态', text: '百鸟图……还差几针。夜里赶一赶，就好了。', aside: '（答得慢；「百鸟图」与笸箩里的并蒂莲对不上，登记疑点）' }] },
+      { tone: 'direct', text: '你笸箩里那幅，不是百鸟图吧？', trust: -1, tell: 'T1', lines: [{ expr: '惊→心虚', text: '姐姐眼尖……那是、是练手的，不值什么。' }] },
+      { tone: 'comfort', text: '线配得再齐，也得人先睡饱。你这眼底，都青了。', trust: 6, tell: 'T1', lines: [{ expr: '哀', text: '姐姐说话，跟我娘似的……' }] },
+      { tone: 'present', text: '出示', alwaysDisabled: true, disabledHint: '出示：未持相关碎片，选项置灰（手里没东西给人看）' },
+    ] },
+    { id: 'r2', golden: true, choices: [
+      { tone: 'comfort', text: '并蒂莲是成双的。这幅，你想绣给谁看？', trust: 0, golden: true, reveal: true, grants: ['阿绫-1-并蒂莲是替娘绣的'], lines: [
+        { expr: '脸红→哀', text: '不是给我看的……是替我娘绣的。' },
+        { expr: '哀', text: '她等了我爹一辈子，没等着。我替她，把这幅莲绣完。', aside: '（改口点：先称「练手的」，此处改口为替亡母绣）' }] },
+      { tone: 'direct', text: '你娘等的人，是不是姓江？', trust: -3, fail: 'A', downgrade: ['阿绫-1-并蒂莲是替娘绣的'], lines: [{ expr: '惊→怒', text: '姐姐！这话……这话不能乱问的。' }] },
+      { tone: 'probe', text: '边角那个字，绣得真用心。', trust: 0, grants: ['阿绫-线-莲边有个江字'], lines: [{ expr: '脸红', text: '……姐姐别看那个。' }] },
+    ] },
+    { id: 'r3', npc: [{ expr: '心虚', text: '姐姐，我问你一句——药里，能不能添一点让人胆子大些的东西？', aside: '（NPC 反问）' }], choices: [
+      { tone: 'probe', text: '胆子这味药，得你自己配。', trust: 2, lines: [{ expr: '哀', text: '茶楼那个阿贵……算了，我不说了。', aside: '（说漏人名即收口）' }] },
+      { tone: 'comfort', text: '你想有胆子去做什么，先告诉我，我才好配。', trust: 5, lines: [{ expr: '脸红', text: '等莲绣完那天……姐姐就知道了。' }] },
+      { tone: 'direct', text: '你先说清楚，我再配。', trust: -1, lines: [{ expr: '哀', text: '那……那还是只配安神的吧。', aside: '（本轮无产出，可回访再试）' }] },
+    ] },
+  ],
+  tells: [
+    { id: 'T1', topic: '并蒂莲绣给谁 / 笸箩里那幅', expr: '脸红', action: '低头猛绣、手变快', golden: 'comfort' },
+    { id: 'T2', topic: '她娘', expr: '哀', action: '针停半空', golden: 'comfort' },
+  ],
+  branches: [
+    { mode: 'true', label: '甲·对症', note: '茯苓（温+安神）+菊花（寒+安神）+甘草（调和，防寒过）', recipe: ['fuling', 'juhua', 'gancao'], judge: 'true', grantMode: 'first-new',
+      reaction: { expr: '喜→哀', text: '这药不苦……今晚，我兴许能梦见莲开。' }, trust: 6, grants: ['阿绫-1-并蒂莲是替娘绣的', '阿绫-心-想睡个整觉去提亲'], grantNote: '（若问答已得「阿绫-1」，不重复产出，改产心结钥匙）' },
+    { mode: 'surface', label: '乙·将错就错', note: '菊花+茯苓+陈皮（祛湿凑数，不问心事）', recipe: ['juhua', 'fuling', 'chenpi'], judge: 'surface',
+      reaction: { expr: '常态', text: '多谢姐姐。赶工的药，够用了。' }, trust: 3, grants: ['阿绫-线-她谢你没多问'] },
+    { mode: 'lure', label: '丙·引子（甜口引）', lure: 'fengmi', note: '安神达标基础上以蜂蜜占一引子位（不苦/甜口引）', recipe: ['fuling', 'juhua', 'fengmi'], judge: 'true',
+      reaction: { expr: '脸红', text: '甜的……阿贵那傻子，还说等他把茶楼的账还清……' }, trust: 5, grants: ['阿绫-2-阿贵在茶楼的债'] },
+  ],
+  accident: { expr: '哀', text: '药好凉……我这肚子，受不住凉的。', trust: -2, note: '寒味叠加无调和（全寒无安神覆盖或伤胃）' },
+  infoCap: 3, infoCapFail: 1,
+  promise: '绣完这幅并蒂莲，再来讨一剂养气色的方子。', promiseKey: '并蒂莲',
+  fragments: [
+    { id: '阿绫-1-并蒂莲是替娘绣的', kind: '口供', title: '阿绫-1-并蒂莲是替娘绣的', slot: '边 [阿绫, 阿江（虚位节点）]' },
+    { id: '阿绫-2-阿贵在茶楼的债', kind: '口供', title: '阿绫-2-阿贵在茶楼的债', slot: '边 [阿绫, 柳如烟]（经阿贵中转，注脚待第二章）' },
+    { id: '阿绫-心-想睡个整觉去提亲', kind: '心结', title: '阿绫-心-想睡个整觉去提亲', slot: '节点 阿绫' },
+    { id: '阿绫-线-莲边有个江字', kind: '线索', title: '阿绫-线-莲边有个江字', slot: '（保底支线索；剧本未登记落点）' },
+    { id: '阿绫-线-她谢你没多问', kind: '线索', title: '阿绫-线-她谢你没多问', slot: '（将错就错支线索；剧本未登记落点）' },
+  ],
+},
+{
+  id: 'g03_dashan', kind: 'order', npcId: 'dashan', name: '大山', title: '砍柴砍的！', price: 20, group: 'dashan',
+  scene: '济世药铺 · 柜前', portrait: null,
+  story: '西山柴林他砍了二十年，上月扛木头闪了腰。一到阴天，腿就酸得站不住，斧子都快提不起来。',
+  symptom: '腰腿疼痛：捶着后腰咧嘴，想找能止住腰腿疼的药。',
+  surfaceTags: ['止痛'], trueTags: ['止痛'], trueStory: '双份里的一份是给阿江坟前供的——洒在坟头',
+  eyes: ['① 他要双份药量，却说「一份就够俺使」——另一份给谁，不肯说', '② 报伤年份答得飞快，像背好的词', '③ 柴捆永远多出一捆，码放方向朝着东头'],
+  hotspots: [
+    { label: '多出的那捆柴', text: '捆法是给人送柴的捆法，不是卖柴的捆法。' },
+  ],
+  opening: [
+    { expr: '常态', text: '老板！止痛的药！俺这腰，又犯了！' },
+    { expr: '常态', text: '要双份的！一份……一份就够俺使，多备一份！' },
+  ],
+  rounds: [
+    { id: 'r1', repeatUntilTell: true, choices: [
+      { tone: 'probe', text: '这腰，是老伤还是新伤？', trust: 1, lines: [{ expr: '常态', text: '老伤！砍柴砍的！好些年了！', aside: '（憨直型听不懂暗示，只聊出闲话）' }] },
+      { tone: 'direct', text: '哪一年伤的？', trust: 0, tell: 'T1', lines: [{ expr: '惊', text: '十七岁那年！砍柴！就是砍柴砍的！！', aside: '（答太快+音量陡升；玩家此时只登记「答得太齐整」）' }] },
+      { tone: 'comfort', text: '先把柴放下，坐着说。腰疼的人，不兴硬扛。', trust: 5, tell: 'T1', lines: [{ expr: '哀', text: '……老板，你这话，跟俺娘说的一样。' }] },
+      { tone: 'present', text: '出示', alwaysDisabled: true, disabledHint: '出示：未持相关碎片，选项置灰（手里没东西给人看）' },
+    ] },
+    { id: 'r2', golden: true, choices: [
+      { tone: 'comfort', text: '十七岁之前呢？再早些年，腰好着没有？', trust: 0, golden: true, reveal: true, grants: ['大山-1-十四岁那年江边冻了一夜'], lines: [
+        { expr: '哀', text: '十四那年……十四那年俺腰好着呢，就是那年冬天，江边冻了一夜——' },
+        { expr: '惊', text: '俺、俺说啥了？俺啥也没说！药！俺要药！', aside: '（改口点：说漏「江边冻了一夜」后全盘否认）' }] },
+      { tone: 'direct', text: '江边？你十四岁在江边干什么？', trust: -3, fail: 'A', downgrade: ['大山-1-十四岁那年江边冻了一夜'], lines: [{ expr: '怒', text: '砍柴！俺在江边砍柴！谁还不是砍柴的！', aside: '（伪口供「江边砍柴」，登记存疑）' }] },
+      { tone: 'probe', text: '东头那捆柴，是给谁捎的？', trust: 0, grants: ['大山-线-柴永远多一捆朝东头'], lines: [{ expr: '心虚', text: '顺、顺手捎的！东头那捆是俺顺手捎的，顺、手！' }] },
+      { tone: 'present', text: '出示：老陈-1-他喊的不是救命', present: '老陈-1-他喊的不是救命', trust: 2, reveal: true, grants: ['大山-1-十四岁那年江边冻了一夜'], disabledHint: '出示：未持相关碎片，选项置灰（手里没东西给人看）', lines: [
+        { expr: '惊→哀', text: '陈叔……陈叔他肯说了？那俺……俺那晚也在江边。', aside: '（出示命中：憨直型出示命中口径）' }] },
+    ] },
+    { id: 'r3', npc: [{ expr: '常态', text: '老板，俺问你——药，能止心里头的疼不？', aside: '（NPC 反问）' }], choices: [
+      { tone: 'comfort', text: '心里的疼，得先说出来，才有方子。', trust: 5, lines: [{ expr: '哀', text: '俺没文化。俺闭嘴，最安全。', aside: '（漏出心结口径：闭嘴是他的护身符）' }] },
+      { tone: 'probe', text: '止不了。药只管腰。', trust: 1, lines: [{ expr: '常态', text: '那就对了！给俺配腰的！双份！', aside: '（回避成功，转配药）' }] },
+      { tone: 'direct', text: '你心里有什么疼？', trust: -1, lines: [{ expr: '心虚', text: '没、没有！俺就是随口一问！随口！', aside: '（回避，本轮无产出）' }] },
+    ] },
+  ],
+  tells: [{ id: 'T1', topic: '哪年伤的 / 伤的年份', expr: '惊', action: '音量陡升+柴刀往身后藏', golden: 'comfort' }],
+  branches: [
+    { mode: 'true', label: '甲·对症', note: '桂枝（热+止痛）+当归（补+养颜·活血凑位）+甘草（调和）', recipe: ['guizhi', 'danggui', 'gancao'], judge: 'true',
+      reaction: { expr: '喜', text: '热乎！腰热乎了！老板，你这药，实在！' }, trust: 6, grants: ['大山-心-想堂堂正正去磕个头'] },
+    { mode: 'surface', label: '乙·将错就错', note: '只配单份止痛：桂枝+甘草+陈皮，当他真是砍柴伤', recipe: ['guizhi', 'gancao', 'chenpi'], judge: 'surface',
+      reaction: { expr: '常态', text: '行！一份喝，一份……一份备着！' }, trust: 3, grants: ['大山-线-他收药时先收了第二份'] },
+    { mode: 'lure', label: '丙·引子（安神引）', lure: 'fuling', note: '止痛达标基础上茯苓占引子位（安神引）', recipe: ['guizhi', 'gancao', 'fuling'], judge: 'true',
+      reaction: { expr: '哀', text: '喝了这药，夜里要是能不梦见水声，就好了……' }, trust: 5, grants: ['大山-2-夜里总梦见江水声'] },
+  ],
+  accident: { expr: '怒', text: '嘶——又冷又热的！俺这腰更疼了！', trust: -2, note: '寒热相克无调和（桂枝+薄荷同锅无甘草）' },
+  infoCap: 3, infoCapFail: 1,
+  promise: '腰不疼了，劈两担好柴给老板送来。', promiseKey: '两担好柴',
+  fragments: [
+    { id: '大山-1-十四岁那年江边冻了一夜', kind: '口供', title: '大山-1-十四岁那年江边冻了一夜', slot: '边 [大山, 老陈]（同夜在场线）' },
+    { id: '大山-2-夜里总梦见江水声', kind: '口供', title: '大山-2-夜里总梦见江水声', slot: '节点 大山' },
+    { id: '大山-心-想堂堂正正去磕个头', kind: '心结', title: '大山-心-想堂堂正正去磕个头', slot: '节点 大山' },
+    { id: '大山-线-柴永远多一捆朝东头', kind: '线索', title: '大山-线-柴永远多一捆朝东头', slot: '边 [大山, 书生] 预备位（东头=书生家，本单不点破）' },
+    { id: '大山-线-他收药时先收了第二份', kind: '线索', title: '大山-线-他收药时先收了第二份', slot: '（将错就错支线索；剧本未登记落点）' },
+  ],
+},
+{
+  id: 'g04_xiaoman', kind: 'order', npcId: 'xiaoman', name: '小满', title: '要见大世面', price: 20, group: 'xiaoman',
+  scene: '济世药铺 · 柜前', portrait: null,
+  story: '镇口豆腐摊的小满，豆腐做得白白嫩嫩，自己却晒了一脸黢黑。下月赶集要相看人家，想养得水灵些。',
+  symptom: '气色暗沉：凑近柜台小声问，有没有吃了能变好看的方子。',
+  surfaceTags: ['养颜'], trueTags: ['养颜'], trueStory: '养颜不是为相看，是怕书生中举回头看不上卖豆腐的',
+  eyes: ['① 她要双份——「一份吃，一份……备着」，备给谁不说（双份伏笔）', '② 她掏钱时钱袋里另有一沓整钱，用红绳扎着，碰都不碰，只摸碎钱付账'],
+  hotspots: [
+    { label: '她的豆腐账本', text: '可点看一角：有一页只记「柳姐转」三个字和数目（伏笔 F09 登记，不点亮）。' },
+  ],
+  opening: [
+    { expr: '喜', text: '老板！养颜的！下足料！' },
+    { expr: '喜', text: '我这张脸，下个月要见大世面呢！' },
+  ],
+  rounds: [
+    { id: 'r1', repeatUntilTell: true, choices: [
+      { tone: 'probe', text: '见大世面？是庙会，还是相看人家？', trust: 3, lines: [{ expr: '脸红', text: '就、就是庙会！庙会上人多，我得体面点！', aside: '（答得太急，登记疑点）' }] },
+      { tone: 'direct', text: '相看的是哪家？说出来，我给你配得准些。', trust: -1, tell: 'T1', lines: [{ expr: '脸红→心虚', text: '谁、谁相看了？老板你别听人瞎传！' }] },
+      { tone: 'comfort', text: '姑娘家的心事，不用说全，我配药的手知道轻重。', trust: 6, tell: 'T1', lines: [{ expr: '喜→哀', text: '老板是明白人……我这脸，晒得跟豆腐皮似的。' }] },
+      { tone: 'present', text: '出示', alwaysDisabled: true, disabledHint: '出示：未持相关碎片，选项置灰（手里没东西给人看）' },
+    ] },
+    { id: 'r2', golden: true, choices: [
+      { tone: 'probe', text: '双份药，一份吃，一份备着——备的那份，是给谁留的体面？', trust: 0, golden: true, reveal: true, grants: ['小满-1-双份是备着送人的'], lines: [
+        { expr: '脸红→心虚', text: '备、备着就是备着……万一哪天有人要远行，我、我好送他——' },
+        { expr: '惊', text: '哎呀我瞎说什么！没有人！谁也不送！', aside: '（改口点：说漏「送他远行」后全盘否认）' }] },
+      { tone: 'direct', text: '送谁？是不是东头那个读书的？', trust: -3, fail: 'A', downgrade: ['小满-1-双份是备着送人的'], lines: [{ expr: '怒', text: '他欠我三十二碗豆腐脑的账！我这是怕他跑了！', aside: '（口是心非版口供，登记存疑）' }] },
+      { tone: 'comfort', text: '远行的人有口福，能得你惦记。', trust: 0, grants: ['小满-线-她惦记一个要远行的人'], lines: [{ expr: '脸红', text: '……老板，你这话说的。' }] },
+    ] },
+    { id: 'r3', npc: [{ expr: '心虚', text: '老板，我问你——一个人要是中了举，还认得卖豆腐的吗？', aside: '（NPC 反问，本单情感核心）' }], choices: [
+      { tone: 'comfort', text: '认不认得，看人。你这碗豆腐脑的账，他赖不掉。', trust: 5, lines: [{ expr: '哀→喜', text: '……那我再攒攒。攒够了，我自己去问他。', aside: '（漏出「攒钱」口径，与账本伏笔互证）' }] },
+      { tone: 'probe', text: '中举的事，谁说得准。先把脸养好。', trust: 2, lines: [{ expr: '常态', text: '对！先养脸！双份，一份也不能少！', aside: '（回避成功转配药）' }] },
+      { tone: 'direct', text: '不认得的多了。你趁早死心。', trust: -3, lines: [{ expr: '哀', text: '……药配好了没有？我摊子还等着呢。', aside: '（问崩收束，本单走普通结算）' }] },
+    ] },
+  ],
+  tells: [
+    { id: 'T1', topic: '相看对象/书生', expr: '脸红', action: '拨秤砣', golden: 'probe' },
+    { id: 'T2', topic: '钱的去向', expr: '心虚', action: '笑得太响', golden: 'probe' },
+  ],
+  branches: [
+    { mode: 'true', label: '甲·对症', note: '当归（补+养颜）+生地（寒+养颜）+蜂蜜（不苦，甜口调和寒）', recipe: ['danggui', 'shengdi', 'fengmi'], judge: 'true',
+      reaction: { expr: '喜', text: '甜丝丝的！老板，我那账本上『柳姐转』的钱——哎，不说了。' }, trust: 6, grants: ['小满-2-钱都托柳姐转了'] },
+    { mode: 'surface', label: '乙·将错就错', note: '只按「庙会体面」配单份：当归+蜂蜜+甘草', recipe: ['danggui', 'fengmi', 'gancao'], judge: 'surface',
+      reaction: { expr: '常态', text: '一份吃，一份留着。留着的那份，比吃的金贵。' }, trust: 3, grants: ['小满-线-双份她自己留了一份没吃'] },
+    { mode: 'lure', label: '丙·引子（甜口引）', lure: 'fengmi', bans: ['shengdi'], note: '养颜达标基础上蜂蜜占引子位（甜口引）', recipe: ['danggui', 'fuling', 'fengmi'], judge: 'true',
+      reaction: { expr: '哀', text: '我就怕……他中了举，回来身边站着别人。' }, trust: 5, grants: ['小满-心-怕他中举就看不上我'] },
+  ],
+  accident: { expr: '怒', text: '这药喝得我脸上直冒火！老板，你赔我脸！', trust: -2, note: '寒热相克无调和（生地寒+桂枝热同锅无甘草/蜂蜜）' },
+  infoCap: 3, infoCapFail: 1,
+  promise: '等庙会前再来求一剂提气色的好药。', promiseKey: '庙会前',
+  fragments: [
+    { id: '小满-1-双份是备着送人的', kind: '口供', title: '小满-1-双份是备着送人的', slot: '边 [小满, 书生] 预备位' },
+    { id: '小满-2-钱都托柳姐转了', kind: '口供', title: '小满-2-钱都托柳姐转了', slot: '边 [小满, 柳如烟]（账本「柳姐转」）' },
+    { id: '小满-心-怕他中举就看不上我', kind: '心结', title: '小满-心-怕他中举就看不上我', slot: '节点 小满' },
+    { id: '小满-线-她惦记一个要远行的人', kind: '线索', title: '小满-线-她惦记一个要远行的人', slot: '（保底支线索；剧本未登记落点）' },
+    { id: '小满-线-双份她自己留了一份没吃', kind: '线索', title: '小满-线-双份她自己留了一份没吃', slot: '（将错就错支线索；剧本未登记落点）' },
+  ],
+},
+{
+  id: 'g18_shenqingwu', kind: 'order', npcId: 'shenqingwu', name: '沈青梧', title: '上门盘货（供货单）', price: 0, group: 'shenqingwu',
+  scene: '济世药铺 · 盘货', portrait: null,
+  story: '药材行女东家亲自送货：本月供货一批（当归、茯苓、甘草等按行规清单）；验收方式=玩家当场试配一锅「安神」底方验成色。货款走供货账，不入零售口径。',
+  symptom: '供货验收，非诊病：试配 requiredTags=[安神]；结算价=供货折价（price=0 供货账口径）。',
+  surfaceTags: ['安神'], trueTags: ['安神'], trueStory: '她此行真意不是送货，是过堂——亲眼掂量接手铺子的外人，并把「让利一成」无声地续上',
+  eyes: ['① 货款结账时她抹去一成——进货价比市价低一成，她只字不提（数字伏笔 F12）', '② 她出示的存根货单上有老爷亲签，「沈」字最后一捺收得极稳、从不出头（场景热点，f-sw1 伏笔源 F11）'],
+  hotspots: [
+    { label: '老爷亲签存根', text: '可点开细看：亲签「沈」字捺不出头——玩家此时只当验货流程，图谱不点亮（f-sw1 的伏笔源）。' },
+    { label: '送货箱上长明灯的影子图样', text: '行里伙计口中带出的「长明灯」一角：送货箱上压着一盏灯的影子图样不展开，仅一句带过（F13）。' },
+  ],
+  opening: [
+    { expr: '俯视', text: '小老板，货到了。验吧。' },
+    { expr: '常态', text: '少一味，你亲自来行里取——我等你。' },
+  ],
+  rounds: [
+    { id: 'r1', repeatUntilTell: true, choices: [
+      { tone: 'probe', text: '沈东家亲自送货，是怕伙计走错门？', trust: 0, lines: [{ expr: '冷笑', text: '我的货，我亲自送。十八年，没错过一味。', aside: '（「十八年」三字登记）' }] },
+      { tone: 'direct', text: '这批货的价，比市价低了一成。', trust: 4, tell: 'T1', lines: [{ expr: '惊→俯视', text: '你算出来了。', aside: '（惊一闪，随即俯视压回）' }] },
+      { tone: 'comfort', text: '沈东家这货成色，是我见过最干净的。', trust: -2, lines: [{ expr: '冷笑', text: '小老板，套话省了。验货。', aside: '（强势型识破安慰为套话）' }] },
+      { tone: 'present', text: '出示', alwaysDisabled: true, disabledHint: '出示：未持相关碎片，选项置灰（手里没东西给人看）' },
+    ] },
+    { id: 'r2', golden: true, choices: [
+      { tone: 'direct', text: '让利一成，是行规，还是只让我？', trust: 0, golden: true, reveal: true, grants: ['青梧-1-这间铺子欠沈家的'], lines: [
+        { expr: '俯视', text: '沈家的货，十八年前是干净的。今日，也是。' },
+        { expr: '哀', text: '这间铺子……欠沈家的，我慢慢收。你，不必懂。', aside: '（改口点：先以行规挡，此处改口漏出「欠沈家的」）' }] },
+      { tone: 'probe', text: '存根上老爷的亲签，笔力真稳。', trust: 0, grants: ['青梧-线-老爷亲签捺不出头'], lines: [{ expr: '常态', text: '我爹的字，一笔是一笔。从不出头。', aside: '（与 F11 热点互为双源登记）' }] },
+      { tone: 'comfort', text: '沈东家一个人撑着行，也辛苦。', trust: -2, fail: 'A', next: 'brew', lines: [{ expr: '俯视', text: '辛苦？小老板，验你的货。', aside: '（本轮无产出——失败支 A：她结束问答转验收）' }] },
+      { tone: 'present', text: '出示：老陈-2-十八年同一副药', present: '老陈-2-十八年同一副药', trust: 0, grants: ['青梧-线-前任与沈家同宗'], disabledHint: '出示：未持相关碎片，选项置灰（手里没东西给人看）', lines: [
+        { expr: '惊', text: '这副方子……是前头那位沈老板开的吧。他的事，别问我。', aside: '（出示命中沾边；强势型出示命中每人至多一次）' }] },
+    ] },
+    { id: 'r3', npc: [{ expr: '俯视', text: '小老板，我问你。这铺子，你打算开多久？', aside: '（NPC 反问：她在掂量这个外人值不值得让利）' }], choices: [
+      { tone: 'direct', text: '开到把这镇上的病，都看完。', trust: 4, lines: [{ expr: '冷笑→常态', text: '口气不小。……货款，照旧。', aside: '（「照旧」即让利照旧，等于默认 F12 长期成立）' }] },
+      { tone: 'probe', text: '先开着看吧，走一步算一步。', trust: 2, lines: [{ expr: '常态', text: '也好。沈家等得起。' }] },
+      { tone: 'comfort', text: '还得靠沈东家多照应。', trust: -2, lines: [{ expr: '俯视', text: '照应？沈家不做人情。只做买卖。', aside: '（套话被挡）' }] },
+    ] },
+  ],
+  tells: [
+    { id: 'T1', topic: '进货让利', expr: '惊', action: '惊一闪后下巴微抬转俯视', golden: 'direct' },
+    { id: 'T2', topic: '她爹', expr: '哀', action: '钥匙串攥紧', golden: 'direct' },
+  ],
+  branches: [
+    { mode: 'true', label: '甲·对症', note: '茯苓+菊花+甘草（安神全覆盖+调和）', recipe: ['fuling', 'juhua', 'gancao'], judge: 'true', grantMode: 'first-new',
+      reaction: { expr: '常态', text: '成色对得起价。这一成，你拿得稳。' }, trust: 6, grants: ['青梧-1-这间铺子欠沈家的'], grantNote: '（若问答未得则在此补得：她验完货松口）' },
+    { mode: 'surface', label: '乙·将错就错', skip: true, note: '只验成色不试配（跳过试配锅，按清单照单全收）', judge: 'surface',
+      reaction: { expr: '俯视', text: '不验就收？小老板，心别太实。' }, trust: 3, grants: ['青梧-线-她对你跳过验货皱了眉'] },
+    { mode: 'lure', label: '丙·引子（提神引）', lure: 'bohe', note: '安神达标基础上薄荷占引子位，当面提一句「请沈东家尝尝新配法」', recipe: ['fuling', 'juhua', 'bohe'], judge: 'true',
+      reaction: { expr: '哀', text: '行里那盏长明灯下，压着一张纸。……验货吧。' }, trust: 5, grants: ['青梧-2-长明灯下压着的东西'] },
+  ],
+  accident: { expr: '冷笑', text: '寒热打架。小老板，你的手艺，配不上我的货。', trust: -2, note: '试配锅寒热相克无调和（菊花+桂枝同锅无甘草）；本批货款让利暂停一单（登记，非死锁）' },
+  infoCap: 2, infoCapFail: 1,
+  promise: '下批货还是我送。少一味，你亲自来行里取——我等你。', promiseKey: '亲自来行里取', promiseNote: '供货单无 SPEC-02 promiseLine，本单自设约定句（promiseKey「亲自来行里取」）',
+  fragments: [
+    { id: '青梧-1-这间铺子欠沈家的', kind: '口供', title: '青梧-1-这间铺子欠沈家的', slot: '边 [沈青梧, 前任老板（空椅子节点）] 预备位' },
+    { id: '青梧-2-长明灯下压着的东西', kind: '口供', title: '青梧-2-长明灯下压着的东西', slot: '节点 沈青梧' },
+    { id: '青梧-线-老爷亲签捺不出头', kind: '线索', title: '青梧-线-老爷亲签捺不出头', slot: '节点 沈青梧（亲签条，与 f-sw1 伏笔源互链）' },
+    { id: '青梧-线-前任与沈家同宗', kind: '线索', title: '青梧-线-前任与沈家同宗', slot: '节点 沈青梧（出示命中沾边）' },
+    { id: '青梧-线-她对你跳过验货皱了眉', kind: '线索', title: '青梧-线-她对你跳过验货皱了眉', slot: '（将错就错支线索；剧本未登记落点）' },
+  ],
+},
+{
+  id: 'g19_jinsanniang', kind: 'order', npcId: 'jinsanniang', name: '金三娘', title: '相亲·一「天作之合」', price: 40, group: 'jinsanniang',
+  scene: '济世药铺 · 柜前', portrait: null,
+  story: '媒婆金三娘代相亲双方来配调理药：养颜（给阿桃）+安神（给小栓，相亲前夜紧张），两份小单并一单走。',
+  symptom: '阿桃要养颜、小栓要安神——相亲前的两副调理药。',
+  surfaceTags: ['养颜', '安神'], trueTags: ['养颜', '安神'], trueStory: '调理是小事，这门亲真正缺的是实话',
+  eyes: ['① 金三娘给两边的说法对不上——对阿桃说小栓「家里有三间瓦房」，小栓到店时却说自己「赁屋住」；同一件事两个版本，对不上处即本单破绽（问诊交叉教学点，系统以朱砂点出两处说法）'],
+  hotspots: [
+    { label: '金三娘的红线簿', text: '可点看一角：今年已说成九门亲，第十门画了个圈——她的「十全十美」执念，只作人设，不入碎片。' },
+  ],
+  opening: [
+    { expr: '喜', text: '老板！大喜的事，又得麻烦你！' },
+    { expr: '喜', text: '阿桃配小栓，天作之合，就差两副调理药了！' },
+  ],
+  rounds: [
+    { id: 'r1', choices: [
+      { tone: 'probe', text: '小栓这后生，家底怎么样？', trust: 0, lines: [{ expr: '喜', text: '家里有三间瓦房！人又勤快，天作之合！', aside: '（登记说法甲（线索）：三间瓦房）' }] },
+      { tone: 'direct', text: '三娘，你这话有几分实？', trust: 4, lines: [{ expr: '冷笑', text: '老板，我这张嘴，十里八乡有名的实！', aside: '（说法不因此变碎片）' }] },
+      { tone: 'comfort', text: '三娘撮合十门亲，是镇上的功德。', trust: 5, lines: [{ expr: '喜', text: '九门！还差一门，凑个十全十美！', aside: '（说漏自己的执念——人设信息，不入碎片）' }] },
+      { tone: 'present', text: '出示', alwaysDisabled: true, disabledHint: '出示：未持相关碎片，选项置灰（手里没东西给人看）' },
+    ] },
+    { id: 'r2', golden: true, npc: [{ speaker: 'xiaoshuan', expr: '心虚', text: '老板，安神的药……我赁的屋漏风，夜里总醒。', aside: '（第 2 轮：问当事人·交叉比对——与说法甲对不上）' }], choices: [
+      { tone: 'probe', text: '赁屋？三娘刚说，你家有三间瓦房。', trust: 0, golden: true, tell: 'T1', reveal: true, grants: ['三娘-线-瓦房是叔家的'], lines: [
+        { expr: '惊', text: '哎哟——那、那是他叔家的！挨着的，也算有！', aside: '（改口点：金三娘抢话改口，扇子扇得飞快；登记说法乙（线索）。两说法并置 = 问诊交叉命中）' }] },
+      { tone: 'direct', text: '三娘，你这是骗婚！', trust: -3, fail: 'A', next: 'brew', lines: [{ expr: '怒', text: '老板！这话要坏我招牌的！药我不在你这儿配了！', aside: '（失败支 A 问崩形态；本单转普通结算、信息产出 0）' }] },
+      { tone: 'comfort', text: '年轻人赁屋起步，也是本事。', trust: 5, grants: ['三娘-线-小栓在攒钱起屋'], lines: [{ speaker: 'xiaoshuan', expr: '喜', text: '老板明理！我攒钱呢，攒够就起屋。' }] },
+    ] },
+    { id: 'r3', npc: [{ expr: '常态', text: '老板，你说句公道话——这门亲，成得成不成？', aside: '（NPC 反问；图谱「可成/悬」标注教学点在此开启）' }], choices: [
+      { tone: 'probe', text: '话要对得上，亲才对得上。让他们自己见见。', trust: 3, lines: [{ expr: '喜', text: '对对对！见见！见见就天作之合了！', aside: '（图谱标注开放「可成」）' }] },
+      { tone: 'direct', text: '女方那边，你是不是也夸大了？', trust: 4, lines: [{ expr: '心虚', text: '阿桃那丫头……绣活是真好，就是、就是性子慢些。', aside: '（登记说法丙（线索）：阿桃性子慢——第二章相亲·二回收）' }] },
+      { tone: 'comfort', text: '三娘牵线是好意，话说满了，反而害了孩子们。', trust: 5, lines: [{ expr: '哀', text: '……老板这话，戳心。行，我改。', aside: '（她难得收扇）' }] },
+    ] },
+  ],
+  tells: [{ id: 'T1', topic: '说法对不上(问诊交叉)', expr: '惊', action: '葵扇连扇两下抢话', golden: 'probe' }],
+  branches: [
+    { mode: 'true', label: '甲·对症', note: '当归（养颜）+茯苓（安神）+蜂蜜（不苦，两份分装）', recipe: ['danggui', 'fuling', 'fengmi'], judge: 'true',
+      reaction: { expr: '喜', text: '药配得体面！这门亲，我看能成！' }, trust: 6, grants: ['三娘-线-这门亲标了可成'], grantNote: '（图谱标注产出，非碎片）' },
+    { mode: 'surface', label: '乙·将错就错', note: '只按金三娘的说法配足排场（双份加量），不问实话', recipe: ['danggui', 'fuling', 'chenpi'], judge: 'surface',
+      reaction: { speaker: 'xiaoshuan', expr: '常态', text: '这么多药……我赁屋里没地方搁啊。' }, trust: 3, grants: ['三娘-线-排场是足了'] },
+    { mode: 'lure', label: '丙·引子（甜口引）', lure: 'fengmi', bans: ['fuling'], note: '对症基础上蜂蜜占引子位，给阿桃那份格外甜', recipe: ['danggui', 'juhua', 'fengmi'], judge: 'true',
+      reaction: { speaker: 'atao', expr: '脸红', text: '甜的。他……他要是愿意先见见，我也愿意。' }, trust: 5, grants: ['三娘-线-阿桃其实愿意先见见'] },
+  ],
+  accident: { expr: '怒', text: '这药把新娘子吃出火气来，我的招牌还要不要了！', trust: -2, note: '寒热相克无调和（生地+桂枝同锅无甘草）' },
+  infoCap: 1, infoCapFail: 1, infoNote: '金三娘线只产线索，信息星封顶 1（线索齐备+交叉命中=1）',
+  promise: '今年说成第十门，凑个十全十美——老板，到时请你喝喜酒！', promiseKey: '十全十美', promiseNote: '自设约定句（promiseKey「十全十美」）；图谱落点在副线区「相亲簿」页，本单不点亮任何主线连线',
+  fragments: [
+    { id: '三娘-线-瓦房是叔家的', kind: '线索', title: '三娘-线-瓦房是叔家的', slot: '副线区「相亲簿」页：说法甲/乙两版并置显示' },
+    { id: '三娘-线-小栓在攒钱起屋', kind: '线索', title: '三娘-线-小栓在攒钱起屋', slot: '副线区「相亲簿」页' },
+    { id: '三娘-线-阿桃其实愿意先见见', kind: '线索', title: '三娘-线-阿桃其实愿意先见见', slot: '副线区「相亲簿」页' },
+    { id: '三娘-线-这门亲标了可成', kind: '线索', title: '三娘-线-这门亲标了可成', slot: '副线区「相亲簿」页：玩家标注「可成/悬」落在此页' },
+    { id: '三娘-线-排场是足了', kind: '线索', title: '三娘-线-排场是足了', slot: '副线区「相亲簿」页' },
+  ],
+},
+{
+  id: 'g20_liuruyan_night', kind: 'order', npcId: 'liuruyan', name: '柳如烟', title: '深夜买安神药（章末钩子单）', price: null, group: 'liuruyan', isChapterHook: true, graphSettle: false,
+  scene: '济世药铺 · 子时', portrait: null,
+  story: '子时已过，茶楼早打烊了，柳如烟独自来买一份安神药——不要方子留底。',
+  symptom: '安神药一份：她要的不是睡着，是不留痕地睡着。',
+  surfaceTags: ['安神'], trueTags: ['安神'], trueStory: '她要的不是睡着，是不留痕地睡着',
+  eyes: ['① 她不要方子留底——「配了就喝，方子你别记」：药铺规矩是每方留底，她偏偏要破这个例（题眼本体，F17）', '② 她进门先看了一眼柜台下的旧账本方向', '③ 子时已过，茶楼早打烊了，她的算盘却还带在手里'],
+  hotspots: [
+    { label: '柜台下旧账本', text: '她目光扫过处，微光一闪即灭——与 g01 F20 同一热点，本单只做目光登记，不可翻。' },
+  ],
+  opening: [
+    { expr: '常态', text: '老板，还没歇？给我抓副安神的。' },
+    { expr: '冷笑', text: '这话也就跟你说——我这觉啊，丢了有年头了。' },
+  ],
+  rounds: [
+    { id: 'r1', choices: [
+      { tone: 'probe', text: '烟姨管着一镇子的事，夜里还得操心？', trust: 0, lines: [{ expr: '常态', text: '操心是命。谁家短了钱，谁家病了人，都先到我茶楼坐坐。', aside: '（强势型试探被看穿，她反手把话头揽回自己）' }] },
+      { tone: 'direct', text: '你这失眠，不像操心，像有事压着。', trust: 4, lines: [{ expr: '冷笑', text: '哎哟，老板年纪不大，眼睛倒毒。', aside: '（算盘声停了半拍——破绽 T1 预告帧，登记眼熟）' }] },
+      { tone: 'comfort', text: '烟姨先坐，我给你温杯茶，慢慢配。', trust: 2, lines: [{ expr: '喜', text: '还是老板会疼人。这镇上，疼我的人可不多。', aside: '（觉得有趣口径）' }] },
+      { tone: 'present', text: '出示', alwaysDisabled: true, disabledHint: '出示：未持相关碎片，选项置灰（她手里攥着全镇的账，你手里还没有一张能递给她的）' },
+    ] },
+    { id: 'r2', golden: true, npc: [{ expr: '常态', text: '配吧。有一句先说在前头——方子，你别留底。', aside: '（题眼轮：方子留底）' }], choices: [
+      { tone: 'probe', text: '别留底？烟姨的药，怕谁看？', trust: 0, golden: true, tell: 'T1', reveal: true, grants: ['如烟-1-她的账不入账'], lines: [
+        { expr: '冷笑', text: '怕看的人多了，账就乱了。' },
+        { expr: '哀', text: '我这儿的账，一笔是一笔。独独我自己的，不入账。', aside: '（改口点：先以「账乱了」挡，随即漏出真意）' }] },
+      { tone: 'direct', text: '不留底不行，这是铺子的规矩。', trust: -3, fail: 'A', next: 'brew', lines: [{ expr: '冷笑', text: '规矩？老板，你这铺子前头那位，规矩比你大——人呢？', aside: '（她反将一军带出前任话题又收住——失败支 A；本单转配药）' }] },
+      { tone: 'comfort', text: '不留就不留。你的药，我记在心里。', trust: 5, grants: ['如烟-线-她认了这间铺子'], lines: [{ expr: '喜', text: '这话说的……那我可就赖上你这间铺子了。' }] },
+      { tone: 'present', text: '出示：小满-2-钱都托柳姐转了', present: '小满-2-钱都托柳姐转了', trust: 0, tell: 'T1', grants: ['如烟-2-小满的账记着还没到还的时候'], disabledHint: '出示：未持相关碎片，选项置灰（她手里攥着全镇的账，你手里还没有一张能递给她的）', lines: [
+        { expr: '惊', text: '小满那丫头，连这都跟你说了？……她的账，我记着呢。', aside: '（出示命中沾边：算盘声停；强势型出示命中至多一次）' }] },
+    ] },
+    { id: 'r3', npc: [{ expr: '常态', text: '老板，我问你一句——你打听了这一镇子的人，就没人打听你？', aside: '（NPC 反问）' }], choices: [
+      { tone: 'probe', text: '我一个外乡人，底细薄，谁稀罕打听。', trust: 2, lines: [{ expr: '冷笑', text: '底细薄的人，才招人惦记。早些歇吧。' }] },
+      { tone: 'direct', text: '谁打听我，烟姨不妨直说。', trust: 4, lines: [{ expr: '喜', text: '直说多没趣。茶，要慢慢喝。', aside: '（她欣赏，也什么都不给）' }] },
+    ] },
+  ],
+  tells: [{ id: 'T1', topic: '方子留底/她的账', expr: '冷笑', action: '拨算盘的手停住', golden: 'probe', teach: true, teachText: '教学提示：「算盘声停」= 她被戳中了——全剧核心破绽信号，本单首次出现。' }],
+  branches: [
+    { mode: 'true', label: '甲·对症', note: '茯苓+菊花+甘草（安神+调和），方子照她的话不留底', recipe: ['fuling', 'juhua', 'gancao'], judge: 'true', grantMode: 'first-new',
+      reaction: { expr: '哀', text: '这药……喝下去，心里那本账，能合上一会儿。' }, trust: 6, grants: ['如烟-1-她的账不入账'], grantNote: '（若问答未得则在此补得）' },
+    { mode: 'surface', label: '乙·将错就错', choose: true, chooseText: '配了，但偷偷留了底', note: '配了，但偷偷留了底（玩家视角可见方签入册）', judge: 'surface',
+      reaction: { expr: '哀', text: '这药……喝下去，心里那本账，能合上一会儿。', aside: '（同甲反应）' }, trust: 3, grants: ['如烟-线-你留了她的底'], grantNote: '（此片是玩家自己的把柄：玩家侧伏笔 F17b）' },
+    { mode: 'lure', label: '丙·引子（安神引）', choose: true, chooseText: '对症基础上茯苓加足作安神引', note: '对症基础上茯苓加足作安神引，她喝得沉', judge: 'true',
+      reaction: { expr: '哀', text: '这药……喝下去，心里那本账，能合上一会儿。', aside: '（同甲反应；后接钩子轮）' }, trust: 5, grants: ['如烟-3-她睡沉时说漏了十两'], grantNote: '（只漏「十两」二字，无上下文）' },
+  ],
+  afterBrew: [
+    { expr: '常态', text: '走了。记住——这镇上的人，病都在我这儿有账。', aside: '（章末钩子台词，倒数第 2 轮）' },
+    { expr: '冷笑', text: '你的账，我还没想好记在哪一页。', aside: '（收尾 1 轮；她出门，夜色收单）' },
+  ],
+  accident: { expr: '冷笑', text: '老板，你这药，是想让我睡，还是想让我醒着想事？', trust: -2, note: '寒味叠加伤神（菊花+生地+薄荷，无安神调和）' },
+  infoCap: 2, infoNote: '信息星：线索=1、口供=2（本单无心结片，封顶 2）',
+  promise: '这镇上的人，病都在我这儿有账。', promiseKey: '病都在我这儿有账', promiseNote: '钩子句兼约定句（第二章 g08 开场呼应）；章末钩子单不结算图谱（graphSettle=false）',
+  fragments: [
+    { id: '如烟-1-她的账不入账', kind: '口供', title: '如烟-1-她的账不入账', slot: '节点 柳如烟' },
+    { id: '如烟-2-小满的账记着还没到还的时候', kind: '口供', title: '如烟-2-小满的账记着还没到还的时候', slot: '边 [小满, 柳如烟] 预备位' },
+    { id: '如烟-3-她睡沉时说漏了十两', kind: '口供', title: '如烟-3-她睡沉时说漏了十两', slot: '主线区「十两·出处」待查项预备位（第二章与 F20 回查互证）' },
+    { id: '如烟-线-她认了这间铺子', kind: '线索', title: '如烟-线-她认了这间铺子', slot: '（保底支线索；剧本未登记落点）' },
+    { id: '如烟-线-你留了她的底', kind: '线索', title: '如烟-线-你留了她的底', slot: '（玩家自己的把柄，玩家侧伏笔 F17b；剧本未登记落点）' },
+  ],
+},
+{
+  id: 'ev01_letter', kind: 'event', npcId: 'letter', name: '无名信', title: '匿名信章末事件', price: null, group: 'letter', isChapterHook: true, graphSettle: false,
+  scene: '济世药铺 · 打烊', portrait: null,
+  story: 'g20 结算完成、玩家回到药铺打烊流程时：门缝里塞进一封信。只投放、不揭晓。',
+  symptom: '章末事件：无 NPC 登场对白，只有信文、演出与玩家登记动作；无配药无星。',
+  eyes: ['① 信纸是茶摊包点心的粗纸，纸边有油渍印（f-letter-1 的伏笔源，本事件只展示、不比对）', '② 字迹是读书人的手笔，却写得格外慢（f-letter-2 的伏笔源，只展示）', '③ 墨里带着账房墨的松烟味（热点嗅闻描述，只展示）'],
+  hotspots: [
+    { label: '验纸（只看不判）', text: '纸边有茶摊的油渍印。这纸，镇上只有一处用。', grant: '信-线-纸边茶摊油渍印', sys: true },
+    { label: '验字（只看不判）', text: '字是好字，写得却慢，像一笔一笔描的。', grant: '信-线-字迹写得慢', sys: true },
+    { label: '嗅墨（只展示）', text: '墨里带着账房墨的松烟味。', grant: '信-线-墨带账房松烟味', sys: true },
+  ],
+  opening: [
+    { speaker: 'system', text: '门缝里塞着一封信。没署名，没求药。', aside: '（演出：打烊落闩→门缝下透进一角粗纸→玩家抽出信封（无署名、无火漆））' },
+    { speaker: 'letter', text: '江家那娃的药，你配之前——', letter: true, aside: '（拆信，信纸展开特写→信文以手写体逐字浮现）' },
+    { speaker: 'letter', text: '先问问他爹是怎么死的。', letter: true, aside: '（窗外江风声，灯花一跳）' },
+  ],
+  rounds: [], tells: [], branches: [], accident: null,
+  infoCap: 0,
+  promise: null, promiseNote: '事件不设 promiseKey；无配药、无星。三片比对（f-letter-1/2/3）封存至第二章（sealedUntil=chapter2）。',
+  register: { label: '收进人情簿', text: '信落入信物页；图谱主线区出现一个灰色待查项「无名信 · 作者？」（只立项，不给任何比对入口）。', grant: '信-待查-无名信作者' },
+  fragments: [
+    { id: '信-线-纸边茶摊油渍印', kind: '线索', title: '信-线-纸边茶摊油渍印', slot: '伏笔源 F18a：只展示、不比对（第二章 f-letter-1 场景对照获取）' },
+    { id: '信-线-字迹写得慢', kind: '线索', title: '信-线-字迹写得慢', slot: '伏笔源 F18b：只展示、不比对（第二章 f-letter-2 图谱比对获取）' },
+    { id: '信-线-墨带账房松烟味', kind: '线索', title: '信-线-墨带账房松烟味', slot: '伏笔源 F18c：只展示（第二章 f-letter-3 出示桂婆婆并证）' },
+    { id: '信-待查-无名信作者', kind: '待查项', title: '无名信 · 作者？', slot: '主线区灰色待查项节点「无名信」（与虚位节点 阿江 之间一条虚线预备位，不点亮）' },
+  ],
+},
+];
+/* 图谱成组提示分组（粗分按剧本登记：各线 §9 fragments 条数为分母；线索页不计分母） */
+GRAPH_GROUPS.push(
+  { key: 'laochen', name: '老陈线', total: 5 }, { key: 'aling', name: '阿绫线', total: 4 }, { key: 'dashan', name: '大山线', total: 4 }, { key: 'xiaoman', name: '小满线', total: 4 },
+  { key: 'shenqingwu', name: '沈家线', total: 4 }, { key: 'jinsanniang', name: '相亲簿（副线·线索）', total: 0 }, { key: 'liuruyan', name: '如烟线', total: 4 }, { key: 'letter', name: '无名信（线索）', total: 0 },
+);
+
+/* ================= runner（段 4 全流程接线） ================= */
+/* ================= runner（段 4 全流程接线）：8 单同一套数据驱动引擎，不逐单写死页面 =================
+   流程：startUnit → opening → rounds（NPC 台词 → 选项组 → 【破绽横幅先行 0.5s】→ 本轮台词 → 下一轮 / repeat-until-tell）
+        → goBrew（选 3 味 → 下锅 → 分支判定 甲对症/乙将错就错/丙引子/事故 → 反应台词 → 钩子轮 afterBrew → 结果）→ renderSettle → 下一单 / renderFinale
+   事件单（kind=event，ev01）：无问答无配药，信文演出 + 登记动作（不死锁）→ renderFinale。
+   语气枚举仅 probe/direct/comfort/present；黄金追问轮按剧本 golden 字段登记专属选项组；选错语气走 fail:'A'（可带 next:'brew' 提前转配药，不死路）。 */
+const TONE_LABEL = { probe: '试探', direct: '直问', comfort: '安抚', present: '出示' };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const cur = () => UNITS[S.unitIndex];
+const sameSet = (a, b) => Array.isArray(a) && a.length === b.length && a.every(x => b.includes(x));
+const fmtDelta = d => (d >= 0 ? '+' : '') + d;
+function note(html) { $('obsBox').style.display = 'block'; $('obsBox').innerHTML = html; }
+
+function startUnit(i) {
+  S.unitIndex = i;
+  const u = cur();
+  Object.assign(S, { fragThisUnit: [], tellsSeen: [], trueRevealed: false, failedA: false, presentUsed: {}, picks: [], brewResult: null, branch: null, stars: null, nodeId: null,
+    roundIdx: 0, repeatCount: 0, registered: false, brewNote: '', skipTaken: false, _onNext: null });
+  if (S.trust[u.npcId] == null) S.trust[u.npcId] = TRUST_BASE;
+  S.trustStart[u.npcId] = S.trust[u.npcId];
+  save(); updateHook();
+  $('unitNo').textContent = i + 1; $('unitName').textContent = `${u.name}「${u.title}」`;
+  $('sceneBg').src = SCENE_BG; $('sceneName').textContent = u.scene;
+  renderPortrait(u); renderTrust();
+  hideAll(); $('graphPanel').style.display = 'none';
+  renderChips(u);
+  note(`<span class="lbl">观察</span>点「眼熟」与场景热点可查看并登记线索；问诊时选语气，抓住破绽后再追问。`);
+  if (u.kind === 'event') { runEvent(u); return; }
+  showPhase('dialogue');
+  playLines(u.opening || [], () => startRound(0));
+}
+
+/* 人物呈现：有定妆图用图；无图（大山/金三娘/小栓/阿桃/信）用主色调色块 + 姓名牌 + 标志物文字 + 角注「定妆待产」，不画人 */
+function renderPortrait(u) {
+  const npc = NPCS[u.npcId] || { name: u.name, voice: '', palette: '#5a4632', marker: '', portrait: null };
+  const p = $('portrait');
+  if (npc.portrait) { p.classList.remove('placeholder'); p.style.background = ''; p.innerHTML = `<img src="${npc.portrait}" alt="${esc(npc.name)}">`; }
+  else {
+    p.classList.add('placeholder'); p.style.background = npc.palette;
+    p.innerHTML = `<div class="ph-name">${esc(npc.name)}</div><div class="ph-marker">${esc(npc.marker)}</div><div class="ph-note">${u.kind === 'event' ? '信物' : '定妆待产'}</div>`;
+  }
+  $('npcPlate').innerHTML = `<span class="npc-name">${esc(npc.name)}${u.kind === 'event' ? '' : ` · ${esc(u.title)}`}</span><span class="npc-voice">${esc(npc.voice)}</span>`;
+}
+
+/* 眼熟 / 场景热点 chips（容器级事件委托，重渲染后仍有效） */
+function renderChips(u) {
+  const eyes = (u.eyes || []).map((e, i) => { const head = String(e).split('——')[0]; return `<button type="button" class="chip eye" data-kind="eye" data-i="${i}">${esc(head.length > 18 ? head.slice(0, 18) + '…' : head)}</button>`; }).join('');
+  const hots = (u.hotspots || []).map((h, i) => `<button type="button" class="chip" data-kind="hot" data-i="${i}">${esc(h.label)}</button>`).join('');
+  $('eyeChips').innerHTML = eyes ? `<span class="lbl">眼熟</span>${eyes}` : ''; $('eyeChips').style.display = eyes ? 'flex' : 'none';
+  $('hotChips').innerHTML = hots ? `<span class="lbl">热点</span>${hots}` : ''; $('hotChips').style.display = hots ? 'flex' : 'none';
+}
+function chipClick(el) {
+  const u = cur(); const i = +el.dataset.i;
+  if (el.dataset.kind === 'eye') { note(`<span class="lbl">眼熟</span>${esc(u.eyes[i])}`); el.classList.add('seen'); return; }
+  const h = u.hotspots[i];
+  note(`<span class="lbl">热点 · ${esc(h.label)}</span>${esc(h.text)}`);
+  if (h.grant) grantFragment(h.grant, '场景热点登记');
+}
+
+/* 台词逐条播放（真实 DOM 按钮「继续」推进；letter=手写体信文，system=旁白，aside=舞台提示） */
+function playLines(lines, done) {
+  let idx = 0;
+  $('dialogue').style.display = 'block'; $('choices').style.display = 'none'; $('result').style.display = 'none';
+  const step = () => {
+    if (idx >= lines.length) { S._onNext = null; $('btnNext').style.display = 'none'; done(); return; }
+    renderLine(lines[idx]); idx++;
+    $('btnNext').style.display = 'inline-block'; S._onNext = step;
+    $('dialogue').scrollIntoView({ block: 'nearest' });
+  };
+  step();
+}
+function renderLine(l) {
+  const u = cur(); const sp = l.speaker || u.npcId; const npc = NPCS[sp] || { name: '' };
+  $('dlgSpeaker').innerHTML = `${esc(npc.name)}${l.expr ? ` <span class="expr">［${esc(l.expr)}］</span>` : ''}`;
+  const cls = l.letter ? 'letter' : (sp === 'system' ? 'sys' : '');
+  $('dlgText').innerHTML = `<div class="text ${cls}">${esc(l.text)}</div>${l.aside ? `<div class="sys">${esc(l.aside)}</div>` : ''}`;
+  $('exprBadge').textContent = l.expr || ''; $('exprBadge').style.display = l.expr ? 'inline-block' : 'none';
+}
+
+/* ---------- 问诊对话轮 ---------- */
+function startRound(ri) {
+  const u = cur(); const r = (u.rounds || [])[ri]; S.roundIdx = ri;
+  if (!r) { goBrew(); return; }
+  S.nodeId = `${u.id}/${r.id}`; showPhase('dialogue'); updateHook();
+  $('tellBanner').style.display = 'none';
+  if (r.npc && r.npc.length) playLines(r.npc, () => showChoices(r));
+  else { $('dialogue').style.display = 'none'; $('btnNext').style.display = 'none'; showChoices(r); }
+}
+function presentState(c) {
+  if (c.tone !== 'present' || c.alwaysDisabled) return { disabled: !!c.alwaysDisabled, hint: c.disabledHint || '' };
+  const npcId = cur().npcId;
+  if (S.presentUsed[npcId]) return { disabled: true, hint: '出示：本单出示命中已用过一次（每人至多一次）' };
+  const has = !!c.present && S.fragments.some(f => f.id === c.present || f.title === c.present);
+  return has ? { disabled: false, hint: '' } : { disabled: true, hint: c.disabledHint || '出示：未持相关碎片，选项置灰' };
+}
+function showChoices(r) {
+  const u = cur(); const box = $('choices'); box.style.display = 'flex';
+  const tag = r.golden ? '【黄金追问】这一问决定对方交不交出心结。' : `第 ${S.roundIdx + 1} 轮${r.repeatUntilTell ? '（可重复，直到抓到破绽）' : ''}`;
+  note(`<span class="lbl">问诊</span>${tag}${S.failedA ? '　· 失败支 A 已触发：本单信息星封顶 1，仍可配药。' : ''}`);
+  box.innerHTML = (r.choices || []).map((c, i) => {
+    const st = presentState(c); const dis = st.disabled; const hint = dis ? st.hint : '';
+    return `<button type="button" class="choice" data-tone="${c.tone}" data-i="${i}" ${dis ? 'disabled' : ''}><span class="tone">${TONE_LABEL[c.tone] || c.tone}</span><span class="body">${esc(c.text)}${hint ? `<span class="hint">${esc(hint)}</span>` : ''}</span></button>`;
+  }).join('');
+  $('choices').scrollIntoView({ block: 'nearest' });
+}
+function chooseOption(r, c) {
+  const u = cur();
+  S.nodeId = `${u.id}/${r.id}/${c.tone}`; updateHook();
+  $('choices').style.display = 'none';
+  if (c.trust && S.trust[u.npcId] != null) S.trust[u.npcId] = clamp(S.trust[u.npcId] + c.trust, 0, 100);
+  renderTrust();
+  if (c.grants) for (const g of c.grants) grantFragment(g, c.reveal ? '黄金追问·口供' : '问诊');
+  if (c.reveal) S.trueRevealed = true;
+  if (c.fail === 'A') {
+    S.failedA = true;
+    for (const d of (c.downgrade || [])) { const f = S.fragments.find(x => x.id === d); if (f) { f.kind = '线索'; f.note = '（失败支 A：口供降级为线索）'; save(); } }
+  }
+  if (c.tone === 'present') S.presentUsed[u.npcId] = true;
+  const tell = c.tell ? (u.tells || []).find(t => t.id === c.tell) : null;
+  const go = () => playLines(c.lines || [], () => afterChoice(r, c));
+  if (tell) showTell(tell, go); else go();
+}
+/* 破绽呈现：先显示「表情名 + 说谎小动作」文字标注（表情先行 0.5 秒），再出该轮台词 */
+function showTell(t, go) {
+  S.tellsSeen.push(t.id);
+  $('tellBanner').innerHTML = `<b>破绽</b>　表情：${esc(t.expr)}｜小动作：${esc(t.action)}${t.teach && t.teachText ? `<div class="teach">${esc(t.teachText)}</div>` : ''}`;
+  $('tellBanner').style.display = 'block';
+  $('exprBadge').textContent = t.expr; $('exprBadge').style.display = 'inline-block';
+  setTimeout(go, 500);
+}
+function afterChoice(r, c) {
+  $('tellBanner').style.display = 'none';
+  if (c.next === 'brew') { goBrew(); return; }
+  if (r.repeatUntilTell && !S.tellsSeen.length) { S.repeatCount++; showChoices(r); return; }
+  startRound(S.roundIdx + 1);
+}
+
+/* ---------- 配药 ---------- */
+function goBrew() {
+  const u = cur(); showPhase('brewing'); hideAll(); renderChips(u);
+  note(`<span class="lbl">配药</span>从材料架选 3 味下锅。订单卡只写明面需求；真需求靠问诊揭开。判分 = 对症度×0.7 + 火候×0.3（切片固定文火 85）。`);
+  S.picks = [];
+  $('orderCard').innerHTML = `<div class="row"><span>订单</span><span>${esc(u.title)}</span></div><div class="row"><span>来客主诉</span><span>${esc(u.symptom)}</span></div><div class="row"><span>明面需求</span><span>${u.surfaceTags.map(t => `［${t}］`).join('')}</span></div>${u.price != null ? `<div class="row"><span>标价</span><span>${u.price} 文</span></div>` : ''}`;
+  $('matGrid').innerHTML = HERBS.map(h => `<button type="button" class="mat" data-id="${h.id}"><b>${h.name}</b><span class="tags">${h.tags.join('·')}</span></button>`).join('');
+  const skip = (u.branches || []).find(b => b.skip);
+  $('brewActions').innerHTML = `<button class="btn primary" id="btnCook" type="button" disabled>下锅（已选 0/3）</button><button class="btn ghost" id="btnClear" type="button">清空</button>${skip ? `<button class="btn ghost" id="btnSkip" type="button">${esc(skip.label)}：${esc(skip.note)}</button>` : ''}`;
+  $('brewSub').innerHTML = ''; $('brewSub').style.display = 'none';   // 复位隐藏：防空面板边框在无抉择的单露出（SLICE-CH1-FIX3）
+  $('brew').style.display = 'block';
+  renderSlots();
+}
+function renderSlots() {
+  $('slots').innerHTML = [0, 1, 2].map(i => `<div class="slot ${S.picks[i] ? 'filled' : ''}">${S.picks[i] ? HERB_MAP[S.picks[i]].name : '空'}</div>`).join('');
+  for (const b of $('matGrid').querySelectorAll('.mat')) b.classList.toggle('on', S.picks.includes(b.dataset.id));
+  const c = $('btnCook'); if (c) { c.disabled = S.picks.length !== 3; c.textContent = S.picks.length === 3 ? '下锅' : `下锅（已选 ${S.picks.length}/3）`; }
+}
+function togglePick(id) {
+  const k = S.picks.indexOf(id);
+  if (k >= 0) S.picks.splice(k, 1); else if (S.picks.length < 3) S.picks.push(id); else { toast('锅只有三个位子：先取出一味再换。'); return; }
+  renderSlots();
+}
+/* 分支判定顺序：精确配方（剧本 recipe）→ 引子（lure 命中且无 bans）→ 真需求全覆盖 → 明面全覆盖 → 兜底将错就错（不对症，星由判分给 0） */
+function pickBranch(forced) {
+  const u = cur(); const picks = S.picks; const bs = u.branches || [];
+  if (forced) return forced;
+  const exact = bs.find(b => b.recipe && sameSet(b.recipe, picks)); if (exact) return exact;
+  const lure = bs.find(b => b.mode === 'lure' && b.lure && picks.includes(b.lure) && !(b.bans || []).some(k => picks.includes(k))); if (lure) return lure;
+  if (scorePotion(u.trueTags, picks).missingTags.length === 0) return bs.find(b => b.mode === 'true');
+  if (scorePotion(u.surfaceTags, picks).missingTags.length === 0) return bs.find(b => b.mode === 'surface');
+  return bs.find(b => b.mode === 'surface');
+}
+function resolveBrew(forced) {
+  const u = cur(); const picks = S.picks.slice();
+  const b = pickBranch(forced);
+  const judge = b.judge === 'surface' ? 'surface' : 'true';
+  const jr = scorePotion(judge === 'surface' ? u.surfaceTags : u.trueTags, picks);
+  const accident = jr.hasConflict && !jr.harmonized;          // 寒热相克未调和 → 事故支（0–1 星、信任−2、无碎片）
+  const st = starsFor(jr.matchScore, SLICE_FIRE);
+  S.stars = { stars: accident ? Math.min(st.stars, 1) : st.stars, total: st.total };
+  S.branch = { mode: accident ? 'accident' : b.mode, label: accident ? '事故·寒热相克未调和' : b.label };
+  S.brewResult = { matchScore: jr.matchScore, covered: jr.coveredTags, missing: jr.missingTags, hasConflict: jr.hasConflict, harmonized: jr.harmonized, judge, accident };
+  const dT = accident ? (u.accident ? u.accident.trust : -2) : (b.trust || 0);
+  if (S.trust[u.npcId] != null) S.trust[u.npcId] = clamp(S.trust[u.npcId] + dT, 0, 100);
+  renderTrust();
+  if (!accident) {
+    if (b.grants) for (const g of b.grants) grantFragment(g, b.label);
+    if (judge === 'true') S.trueRevealed = true;
+  }
+  S.brewNote = accident ? (u.accident ? u.accident.note : '寒热相克未调和') : (b.grantMode === 'first-new' && b.grantNote ? `${b.note} ${b.grantNote}` : (b.note || ''));
+  $('brew').style.display = 'none';
+  const react = accident ? [{ expr: u.accident.expr, text: u.accident.text, aside: u.accident.note ? `（${u.accident.note}）` : '' }] : [b.reaction];
+  playLines(react, () => { if (!accident && u.afterBrew && u.afterBrew.length) playLines(u.afterBrew, showResult); else showResult(); });
+  updateHook();
+}
+function resolveSkip(skip) {
+  const u = cur();
+  S.skipTaken = true; S.picks = []; S.stars = null; S.branch = { mode: 'surface', label: skip.label }; S.brewResult = null;
+  S.brewNote = `${skip.note}（未试配：无星）`;
+  if (S.trust[u.npcId] != null) S.trust[u.npcId] = clamp(S.trust[u.npcId] + (skip.trust || 0), 0, 100);
+  renderTrust();
+  for (const g of (skip.grants || [])) grantFragment(g, skip.label);
+  $('brew').style.display = 'none';
+  playLines([skip.reaction], showResult);
+}
+function showResult() {
+  const u = cur(); hideAll(); showPhase('brewing');
+  const r = S.brewResult; const b = S.branch;
+  let html = `<div class="row"><span>分支</span><span>${esc(b.label)}</span></div>`;
+  if (S.brewNote) html += `<div class="row"><span>说明</span><span>${esc(S.brewNote)}</span></div>`;
+  if (r) {
+    html += `<div class="row"><span>药效星</span><span class="stars">${'★'.repeat(S.stars.stars)}${'☆'.repeat(3 - S.stars.stars)} <small>（总分 ${S.stars.total} = 对症度 ${r.matchScore}×0.7 + 火候 ${SLICE_FIRE}×0.3）</small></span></div>
+      <div class="row"><span>对症度（按${r.judge === 'surface' ? '明面需求' : '真需求'}判）</span><span>${r.matchScore} · 覆盖 ${r.covered.join('、') || '—'}${r.missing.length ? ` · 缺 ${r.missing.join('、')}` : ''}</span></div>
+      <div class="row"><span>寒热 / 调和</span><span>${r.hasConflict ? (r.harmonized ? '寒热同锅，已调和（罚 0）' : '寒热同锅，未调和（−25）') : '无相克'}</span></div>`;
+  } else html += `<div class="row"><span>药效星</span><span>—（未试配）</span></div>`;
+  html += `<div class="row"><span>本单信任变化</span><span>${fmtDelta(S.trust[u.npcId] - S.trustStart[u.npcId])}（茶温 ${S.trust[u.npcId]}·${trustLevel(S.trust[u.npcId])}）</span></div>
+    <div class="row"><span>本单碎片</span><span>${S.fragThisUnit.length ? S.fragThisUnit.map(f => `${f.kind}「${f.title}」`).join('；') : '无'}</span></div>
+    <div class="row"><span>真需求</span><span>${S.trueRevealed ? esc(u.trueStory) : '（未揭开）'}</span></div>`;
+  $('result').innerHTML = html + `<div class="next-row"><button class="btn primary" id="btnSettle" type="button">查看结算</button></div>`;
+  $('result').style.display = 'block'; $('result').scrollIntoView({ block: 'nearest' });
+  updateHook();
+}
+
+/* ---------- 章末事件（ev01）：信文演出 + 登记动作，无问答无配药无星 ---------- */
+function runEvent(u) {
+  showPhase('event'); hideAll(); renderChips(u); $('trustBox').classList.add('hidden');
+  note(`<span class="lbl">章末事件</span>信只投放、不揭晓：验纸/验字/嗅墨可随时在图谱回看；登记动作可做可不做，不死锁。`);
+  playLines(u.opening || [], () => {
+    const box = $('choices'); box.style.display = 'flex';
+    box.innerHTML = `<button type="button" class="choice" data-act="register" ${S.registered ? 'disabled' : ''}><span class="tone">登记</span><span class="body">${S.registered ? '已收入人情簿' : esc(u.register.label)}<span class="hint">${esc(u.register.text)}</span></span></button>
+      <button type="button" class="choice" data-act="finale"><span class="tone">收束</span><span class="body">进入章末结算</span></button>`;
+    box.scrollIntoView({ block: 'nearest' });
+  });
+}
+
+/* ---------- 启动与全局接线 ---------- */
+function bindEvents() {
+  $('btnNext').addEventListener('click', () => { if (S._onNext) S._onNext(); });
+  $('btnNextUnit').addEventListener('click', () => { if (S.unitIndex + 1 < UNITS.length) startUnit(S.unitIndex + 1); else renderFinale(); });
+  $('result').addEventListener('click', e => { if (e.target.closest('#btnSettle')) renderSettle(); });   // 「查看结算」由 showResult 动态生成，容器级委托（SLICE-CH1-FIX1）
+  for (const id of ['eyeChips', 'hotChips']) $(id).addEventListener('click', e => { const el = e.target.closest('button.chip'); if (el) chipClick(el); });
+  $('choices').addEventListener('click', e => {
+    const el = e.target.closest('button'); if (!el || el.disabled) return;
+    const u = cur();
+    if (el.dataset.act === 'register') { S.registered = true; grantFragment(u.register.grant, '信物登记'); el.disabled = true; el.querySelector('.body').firstChild.textContent = '已收入人情簿'; return; }
+    if (el.dataset.act === 'finale') { renderFinale(); return; }
+    if (el.dataset.i != null) { const r = u.rounds[S.roundIdx]; if (r) chooseOption(r, r.choices[+el.dataset.i]); }
+  });
+  $('brew').addEventListener('click', e => {
+    const el = e.target.closest('button'); if (!el || el.disabled) return;
+    if (el.classList.contains('mat')) { togglePick(el.dataset.id); return; }
+    if (el.id === 'btnClear') { S.picks = []; renderSlots(); return; }
+    if (el.id === 'btnSkip') { resolveSkip((cur().branches || []).find(b => b.skip)); return; }
+    if (el.id === 'btnCook') {
+      const choose = (cur().branches || []).filter(b => b.choose);
+      if (!choose.length) { resolveBrew(null); return; }
+      $('brewSub').innerHTML = `<div class="q">方子配好了。她说——「方子，你别留底。」你怎么做？</div><button class="btn primary" type="button" data-choose="">照她的意思，不留底</button>${choose.map((b, i) => `<button class="btn ghost" type="button" data-choose="${i}">${esc(b.chooseText || b.label)}</button>`).join('')}`;
+      $('brewSub').style.display = 'block';   // CSS .brew-sub 默认 display:none，抉择面板写完必须显式显示（SLICE-CH1-FIX3）
+      return;
+    }
+    if (el.dataset.choose != null) { const choose = (cur().branches || []).filter(b => b.choose); resolveBrew(el.dataset.choose === '' ? null : choose[+el.dataset.choose]); }
+  });
+  $('btnGraph').addEventListener('click', () => { S._prevPhase = S.phase; showPhase('graph'); renderGraph(); $('graphPanel').style.display = 'flex'; });
+  $('btnCloseGraph').addEventListener('click', () => { $('graphPanel').style.display = 'none'; showPhase(S._prevPhase || 'dialogue'); });
+  $('btnReset').addEventListener('click', () => { if (confirm('清临时存档并重开第一章？')) { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); } });
+  $('btnReplay').addEventListener('click', () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); });
+}
+function boot() {
+  S.trust = defaultTrust();
+  rebuildFragIndex(); load();            // 先建索引再读档：读档按 FRAG_INDEX 过滤碎片
+  bindEvents();
+  if (!UNITS.length) { $('dlgText').textContent = '切片施工中：数据未落盘。'; updateHook(); return; }
+  if (S.finished) { renderFinale(); return; }
+  startUnit(S.unitIndex);
+}
+document.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>
